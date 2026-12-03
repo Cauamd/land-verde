@@ -71,7 +71,7 @@ export function initMenu(onNavigate: () => void) {
   })
 }
 
-/** Cursor: ponto que segue com lerp; vira anel coral em links e botões. */
+/** Cursor: ponto que segue com lerp; vira anel --primary em links e botões. */
 export function initCursor() {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return
   const cursor = document.querySelector<HTMLElement>('.cursor')!
@@ -92,7 +92,7 @@ export function initCursor() {
     pos.y += (pos.ty - pos.y) * 0.2
     cursor.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`
   })
-  // Com data-cursor, o cursor vira um disco coral com rótulo ("Começar").
+  // Com data-cursor, o cursor vira um disco --primary com rótulo ("Começar").
   const label = cursor.querySelector<HTMLElement>('.cursor-label')!
   document.addEventListener('pointerover', (e) => {
     const t = e.target as HTMLElement

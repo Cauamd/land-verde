@@ -1,0 +1,81 @@
+{
+  "source": "paleta-roxo.jpeg",
+  "method": "hex = os rotulados na imagem (Indigo + Coral). Conferidos amostrando pixels reais: mediana de 100x220 px no centro de cada swatch (campo 'sampled'); diferença <= 7 por canal = compressão JPEG. Fundo da imagem amostrado: #0b0c21.",
+  "swatches": {
+    "principal": {
+      "hex": "#363b6c",
+      "sampled": "#383c6c",
+      "label": "Indigo Principal"
+    },
+    "lavanda-clara": {
+      "hex": "#eaedfe",
+      "sampled": "#e7e8fb",
+      "label": "Lavanda Clara"
+    },
+    "lavanda-suave": {
+      "hex": "#c6c9e7",
+      "sampled": "#c5c6e3",
+      "label": "Lavanda Suave"
+    },
+    "lavanda-decorativa": {
+      "hex": "#a8a3e3",
+      "sampled": "#afa4e6",
+      "label": "Lavanda Decorativa"
+    },
+    "coral": {
+      "hex": "#ff8a4c",
+      "sampled": "#fd904d",
+      "label": "Coral (CTA)"
+    }
+  },
+  "derived": {
+    "fundo": {
+      "mix": [
+        "principal",
+        44,
+        "black"
+      ],
+      "space": "oklab",
+      "label": "fundo da página: indigo escurecido em oklab (mesmo matiz), ~ fundo da imagem"
+    }
+  },
+  "particles": {
+    "base": "coral",
+    "glint": "lavanda-clara",
+    "glintMax": 0.35,
+    "sparkA": "lavanda-decorativa",
+    "sparkB": "lavanda-clara",
+    "sparkShare": 0.09,
+    "pulse": "lavanda-clara",
+    "hotMix": 0.5,
+    "coolA": "lavanda-decorativa",
+    "coolB": "principal",
+    "fringeA": "coral",
+    "fringeB": "lavanda-decorativa",
+    "glow": "coral",
+    "glowAlpha": 0.2,
+    "halo": "principal",
+    "haloAlpha": 0.35,
+    "calm": "lavanda-suave",
+    "warmOutside": 0.3
+  },
+  "tokens": {
+    "bg": "#0a0c1e",
+    "surface": "#363b6c",
+    "navy": "#1c1f3d",
+    "surface-2": "#44477a",
+    "border": "#5e638e",
+    "primary": "#a8a3e3",
+    "primary-hover": "#bfbdec",
+    "primary-deep": "#7a79b3",
+    "cta": "#ff8a4c",
+    "cta-hover": "#fb9e70",
+    "on-cta": "#0a0c1e",
+    "text": "#eaedfe",
+    "text-2": "#c6c9e7",
+    "text-muted": "#b4b7c8",
+    "accent-text": "#c9c8f1",
+    "success": "#c9c8f1",
+    "error": "#d89590"
+  }
+}

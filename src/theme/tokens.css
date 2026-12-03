@@ -1,0 +1,67 @@
+/*
+ * GERADO por scripts/build-tokens.mjs a partir de src/theme/palette.json. Não edite à mão: rode `npm run tokens`.
+ * Fonte única de cor: paleta-roxo.jpeg (pixels reais). Só tema escuro.
+ * Swatches (--pal-*) são os únicos hex; --pal-fundo deriva do indigo (oklab + black); papéis são swatches ou color-mix entre eles.
+ *
+ * Regras de uso:
+ *  - --cta (coral) é o destaque escasso: botão primário, número-chave, barra de hoje, ponto luminoso/pulso. Texto sobre ele: --on-cta.
+ *  - --primary (lavanda decorativa): estado ativo/selecionado, foco, thumb de slider, check, anéis. Texto de acento: --accent-text.
+ *  - Brilhos (pontos de luz, faíscas) em --text. Profundidade com --navy / --surface / --surface-2.
+ *  - Texto: --text títulos; --text-2 corpo; --text-muted legendas, placeholder, eyebrows (--deco).
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Paleta (paleta-roxo.jpeg) */
+  --pal-principal: #363b6c; /* Indigo Principal */
+  --pal-lavanda-clara: #eaedfe; /* Lavanda Clara */
+  --pal-lavanda-suave: #c6c9e7; /* Lavanda Suave */
+  --pal-lavanda-decorativa: #a8a3e3; /* Lavanda Decorativa */
+  --pal-coral: #ff8a4c; /* Coral (CTA) */
+  --pal-fundo: color-mix(in oklab, var(--pal-principal) 44%, black); /* #0a0c1e · fundo da página: indigo escurecido em oklab (mesmo matiz), ~ fundo da imagem */
+
+  /* Papéis */
+  --bg: var(--pal-fundo); /* #0a0c1e · mais escura */
+  --surface: var(--pal-principal); /* #363b6c · segunda mais escura (navy) */
+  --navy: color-mix(in srgb, var(--pal-fundo) 60%, var(--pal-principal)); /* #1c1f3d · fundo profundo dos degradês */
+  --surface-2: color-mix(in srgb, var(--pal-principal) 88%, var(--pal-lavanda-decorativa)); /* #44477a · hover/inputs */
+  --border: color-mix(in srgb, var(--pal-principal) 72%, var(--pal-lavanda-suave)); /* #5e638e · bordas e divisores */
+  --primary: var(--pal-lavanda-decorativa); /* #a8a3e3 · mais saturada de luminância média */
+  --primary-hover: color-mix(in srgb, var(--pal-lavanda-decorativa) 65%, var(--pal-lavanda-clara)); /* #bfbdec · hover do acento */
+  --primary-deep: color-mix(in srgb, var(--pal-lavanda-decorativa) 60%, var(--pal-principal)); /* #7a79b3 · barras do gráfico */
+  --cta: var(--pal-coral); /* #ff8a4c · Coral (CTA) da paleta */
+  --cta-hover: color-mix(in srgb, var(--pal-coral) 80%, var(--pal-lavanda-clara)); /* #fb9e70 · hover do CTA */
+  --on-cta: var(--pal-fundo); /* #0a0c1e · texto sobre o botão */
+  --text: var(--pal-lavanda-clara); /* #eaedfe · mais clara */
+  --text-2: var(--pal-lavanda-suave); /* #c6c9e7 · Lavanda Suave da paleta (corpo) */
+  --text-muted: color-mix(in srgb, var(--pal-lavanda-clara) 76%, var(--pal-fundo)); /* #b4b7c8 · clara + bg */
+  --accent-text: color-mix(in srgb, var(--pal-lavanda-decorativa) 50%, var(--pal-lavanda-clara)); /* #c9c8f1 · texto em cor de acento (>= 4.5:1 sobre surface) */
+  --success: color-mix(in srgb, var(--pal-lavanda-decorativa) 50%, var(--pal-lavanda-clara)); /* #c9c8f1 · sucesso (lavanda, sem verde) */
+  --error: color-mix(in srgb, var(--pal-coral) 55%, var(--pal-lavanda-decorativa)); /* #d89590 · erro: coral rosado, distinto do botão */
+
+  /* Derivados */
+  --bg-2: color-mix(in srgb, var(--bg) 70%, var(--navy));
+  --bg-mid: var(--navy); /* meio do degradê das seções de respiro: --bg -> --navy -> --surface-2 */
+  --glow: color-mix(in srgb, var(--primary) 22%, var(--navy)); /* luzes de fundo, névoa */
+  --deco: var(--text-muted); /* eyebrows, numeração, ícones */
+  --text-dim: color-mix(in srgb, var(--text-2) 55%, transparent);
+  --line: color-mix(in srgb, var(--border) 45%, transparent);
+  --line-strong: var(--border);
+  --bracket: color-mix(in srgb, var(--primary) 60%, transparent); /* colchetes de canto */
+  --hover-border: color-mix(in srgb, var(--primary) 50%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-border: var(--border);
+  --focus: var(--primary);
+  --focus-glow: color-mix(in srgb, var(--primary) 28%, transparent);
+  --shadow: color-mix(in srgb, var(--bg) 55%, transparent);
+
+  /* Demos (simulador, preços, calculadora, formulário) */
+  --surface-raised: var(--surface-2);
+  --chart: var(--primary);
+  --chart-muted: var(--primary-deep);
+  --receipt-paper: var(--text);
+  --receipt-ink: var(--bg);
+  --receipt-edge: var(--text-2);
+  --logo-mark: var(--bg);
+}

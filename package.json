@@ -4,8 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "tokens": "node scripts/build-tokens.mjs",
+    "check:colors": "node scripts/check-colors.mjs",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/build-tokens.mjs && node scripts/check-colors.mjs && tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

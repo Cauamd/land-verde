@@ -13,7 +13,7 @@ npm run preview  # serve o build
 |---|---|
 | Nome, logo (SVG), SEO, e-mail, WhatsApp, dias de teste, desconto anual | `site.config.ts` |
 | **Todos os textos, preços e links** (nav, social, legais, CTA) | `site.config.ts` (`copy`, `plans`, `links`) |
-| Cores "Forest & Mint" (só tema escuro) | `src/styles/tokens.css` (única fonte de cor; regras de uso no topo do arquivo) |
+| Cores (só tema escuro): fonte única `src/theme/palette.json` (pixels reais de `paleta-roxo.jpeg`). `npm run tokens` gera `src/theme/tokens.css` e confere contraste; `npm run check:colors` falha com qualquer cor fora da paleta (os dois rodam no `npm run build`) | `src/theme/`, `scripts/build-tokens.mjs`, `scripts/check-colors.mjs` |
 | Estrutura das seções | `index.html` (`{{chave}}` e `<!--render:nome-->` vêm do config, ver `vite.config.ts`) |
 | Ilustrações isométricas (rótulos dos SVGs inclusos) | `src/modules/iso.ts` |
 | Partículas do site inteiro (Three.js, GPU): um canvas fixo, as mesmas partículas mudam de forma por seção (física em `PHYS`, intro do preloader, pós) | `src/modules/particles.ts` |
@@ -37,13 +37,12 @@ Stack: Vite + TypeScript, GSAP + ScrollTrigger, Lenis, Three.js (canvas fixo atr
 
 | Par | Razão |
 |---|---|
-| `--lav-light` / `--bg` (texto) | 16.4:1 |
-| `--lav-soft` / `--surface` (secundário em card) | 7.3:1 |
-| `--lav-deco` / `--bg` (eyebrows, números) | 10.6:1 |
-| `--on-cta` / `--cta` (texto do botão) | 6.0:1 |
-| `--cta` / `--bg` | 6.0:1 |
-| `--cta` / `--indigo-dim` (opção selecionada em foco) | 4.6:1 |
-| `--error` / `--bg` | 5.9:1 |
-| `--success` / `--bg` | 8.6:1 |
+| `--text` / `--bg` | 15.9:1 |
+| `--text-2` / `--surface` | 6.2:1 |
+| `--text-muted` / `--surface` | 5.0:1 |
+| `--on-cta` / `--cta` (coral) | 8.5:1 |
+| `--primary` / `--bg` | 8.5:1 |
+| `--accent-text` / `--surface-2` | 5.2:1 |
+| `--text-2` 55% / `--bg` (título >= 24px) | 4.1:1 |
 
-Verde menta (`--cta`) é escasso: botão primário, estado selecionado, número-chave, barra de hoje e o ponto luminoso do hero.
+Destaque escasso em `--cta` (Coral da paleta): botão primário, número-chave, barra de hoje, ponto luminoso e pulso das partículas. `--primary` (Lavanda Decorativa): estado ativo/selecionado, foco, thumb de slider, check do dropdown, anéis. Brilhos das partículas em `--text`. Texto em cor de acento usa `--accent-text`.

@@ -28,6 +28,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import palette from '../theme/palette.json'
 
 /*
  * Sistema de partículas persistente: um canvas fixo atrás do conteúdo, as mesmas N partículas o tempo todo.
@@ -43,7 +44,10 @@ const PHYS = { k: 3.0, damp: 0.92, rep: 3.0, imp: 2.5, drag: 5.0, curl: 3.0, dec
 const CAM_Z = 10
 const FOV = 35
 const MAX_RECTS = 8
+const MAX_CALM = 4
 const SPARKS = 48
+/* Zona calma: perto dos botões/links de CTA (coral) as partículas perdem alpha e saturação para não competir. */
+const CALM_SEL = '.btn-primary, .link-cta'
 
 const NOISE = /* glsl */ `
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -196,10 +200,10 @@ void main(){
 
 const PT_VERT = /* glsl */ `
 attribute vec2 aRef;
-attribute vec3 aInfo; // x: mistura das duas cores, y: brilho, z: destaque
+attribute vec4 aInfo; // x: mistura com o brilho (0..glintMax), y: brilho, z: 1 = faísca lavanda, w: sorteio coral x fria
 uniform sampler2D tPos, tVel;
-uniform float uDpr, uGlow, uFlash, uAspect, uOpA, uOpB, uKeep, uStatic, uCA;
-uniform vec3 cLight, cDeco, cHot;
+uniform float uDpr, uGlow, uFlash, uAspect, uOpA, uOpB, uKeep, uStatic, uCA, uTrans, uWarm, uHotMix;
+uniform vec3 cBase, cGlint, cSparkA, cSparkB, cPulse, cCoolA, cCoolB;
 varying vec3 vCol; varying float vAlpha, vSize, vOff, vTotal; varying vec2 vDir;
 ${NOISE}
 ${TARGET}
@@ -226,24 +230,34 @@ void main(){
   vSize=mix(2.5,1.5,depth)*uDpr;
   vec2 ndc=gl_Position.xy/gl_Position.w;
   vDir=normalize(ndc*vec2(uAspect,1.0)+1e-4);
-  vOff=(uCA*(0.35+min(speed*0.9,2.2))+uFlash*2.5)*uDpr*(0.6+length(ndc)*0.6);
+  // Aberração: só nas bordas da tela (uCA da seção) e durante a transição (uTrans); pulso do CTA.
+  float edge=smoothstep(0.45,1.15,length(ndc));
+  vOff=((uCA*edge+uTrans)*(0.35+min(speed*0.9,2.2))+uFlash*2.5)*uDpr;
   vTotal=vSize+2.0*vOff+2.0;
   gl_PointSize=vTotal;
   bool spark=mix(float(TA.w>1.5),float(TB.w>1.5),e)>0.5;
-  vec3 col=mix(cLight,cDeco,aInfo.x)*aInfo.y;
-  if(aInfo.z>0.5||spark) col=cHot;
-  col=mix(col,cHot,smoothstep(0.25,1.6,speed));
-  col=mix(col,cHot,uGlow*0.6);
+  // Cores só da paleta (uniforms de palette.json -> particles): coral com 0..35% de lavanda clara;
+  // ~9% faíscas lavanda; fora do hero/CTA final uWarm ~0.3 (70% frias lavanda/indigo, 30% coral).
+  vec3 col;
+  if(spark) col=cPulse; // ponto luminoso viajante (anel/fio)
+  else if(aInfo.z>0.5) col=mix(cSparkA,cSparkB,step(0.5,fract(h*13.0)));
+  else if(aInfo.w<uWarm) col=mix(cBase,cGlint,aInfo.x);
+  else col=mix(cCoolA,cCoolB,aInfo.x*1.5);
+  // Perturbada (cursor, scroll, transição): esquenta para coral mais claro e volta ao assentar.
+  col=mix(col,mix(cBase,cGlint,uHotMix),smoothstep(0.25,1.6,speed));
+  col=mix(col,cPulse,uGlow*0.45); // pulso do CTA em lavanda clara
   vCol=col;
-  vAlpha=(spark?1.0:a)*mix(1.0,0.35,depth);
+  vAlpha=(spark?1.0:a*aInfo.y)*mix(1.0,0.35,depth);
 }
 `
 
 const PT_FRAG = /* glsl */ `
 uniform vec4 uRectsPx[${MAX_RECTS}]; // px do device, origem embaixo à esquerda
 uniform int uRectCount;
-uniform float uFeather;
-uniform vec3 cFringeA, cFringeB;
+uniform float uFeather, uCalmR;
+uniform vec4 uCalmPx[${MAX_CALM}];
+uniform int uCalmCount;
+uniform vec3 cFringeA, cFringeB, cCalm;
 varying vec3 vCol; varying float vAlpha, vSize, vOff, vTotal; varying vec2 vDir;
 void main(){
   vec2 c=(gl_PointCoord-0.5)*vTotal; c.y=-c.y;
@@ -261,8 +275,18 @@ void main(){
     vec2 q=max(max(R.xy-fc,fc-R.zw),0.0);
     mask=min(mask,mix(0.1,1.0,smoothstep(0.0,uFeather,length(q))));
   }
-  vec3 col=vCol*m+cFringeA*a*0.55+cFringeB*b*0.55;
-  gl_FragColor=vec4(col*vAlpha*mask,1.0);
+  // Perto do CTA: menos alpha e matiz puxado para a lavanda suave (mesma luminância).
+  float calm=0.0;
+  for(int i=0;i<${MAX_CALM};i++){
+    if(i>=uCalmCount) break;
+    vec4 R=uCalmPx[i];
+    vec2 q=max(max(R.xy-fc,fc-R.zw),0.0);
+    calm=max(calm,1.0-smoothstep(0.0,uCalmR,length(q)));
+  }
+  vec3 col=vCol*m+cFringeA*a*0.35+cFringeB*b*0.35;
+  float L=dot(col,vec3(0.2126,0.7152,0.0722)), Lc=dot(cCalm,vec3(0.2126,0.7152,0.0722));
+  col=mix(col,cCalm*(L/Lc),calm*0.8);
+  gl_FragColor=vec4(col*vAlpha*mask*mix(1.0,0.3,calm),1.0);
 }
 `
 
@@ -276,14 +300,17 @@ const FINAL = {
     uGlowPos: { value: new Vector2(0.5, 0.5) },
     uGlowR: { value: 0.3 },
     uGlowAmt: { value: 0 },
+    uGlowA: { value: 0.2 },
+    uHaloA: { value: 0.35 },
     cGlow: { value: new Color() },
+    cHalo: { value: new Color() },
     cFringeA: { value: new Color() },
     cFringeB: { value: new Color() },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse; uniform vec2 uRes, uGlowPos; uniform float uCA, uFlash, uGlowR, uGlowAmt;
-uniform vec3 cGlow, cFringeA, cFringeB;
+uniform sampler2D tDiffuse; uniform vec2 uRes, uGlowPos; uniform float uCA, uFlash, uGlowR, uGlowAmt, uGlowA, uHaloA;
+uniform vec3 cGlow, cHalo, cFringeA, cFringeB;
 varying vec2 vUv;
 float luma(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
 void main(){
@@ -294,22 +321,31 @@ void main(){
   if(amt>0.0001){
     vec2 off=d*amt; float l0=luma(base);
     float la=luma(texture2D(tDiffuse,vUv+off).rgb), lb=luma(texture2D(tDiffuse,vUv-off).rgb);
-    col+=cFringeA*max(la-l0,0.0)*0.8+cFringeB*max(lb-l0,0.0)*0.8;
+    col+=cFringeA*max(la-l0,0.0)*0.5+cFringeB*max(lb-l0,0.0)*0.5;
   }
-  vec2 g=(vUv-uGlowPos)*vec2(aspect,1.0);
-  col+=cGlow*exp(-dot(g,g)/(uGlowR*uGlowR))*0.45*uGlowAmt;
+  // Limite do bloom/soma aditiva: normaliza pelo maior canal (mantém o matiz; coral não lava para amarelo/branco).
+  col/=max(1.0,max(col.r,max(col.g,col.b)));
   float a=clamp(max(col.r,max(col.g,col.b))*1.5,0.0,1.0);
+  // Glow atrás do cubo: coral (uGlowA) sobre halo indigo (uHaloA), compostos por baixo das partículas.
+  vec2 g=(vUv-uGlowPos)*vec2(aspect,1.0); float gg=dot(g,g);
+  float ah=uHaloA*uGlowAmt*exp(-gg/(uGlowR*uGlowR*2.6));
+  float ac=uGlowA*uGlowAmt*exp(-gg/(uGlowR*uGlowR));
+  vec3 gc=cGlow*ac+cHalo*ah*(1.0-ac); float ga=ac+ah*(1.0-ac);
+  col+=gc*(1.0-a); a+=ga*(1.0-a);
   gl_FragColor=vec4(col,a);
 }`,
 }
 
-const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-/** Shaders escrevem direto na tela: valor sRGB cru, sem conversão para linear. */
-const raw = (name: string) => new Color().setStyle(css(name), LinearSRGBColorSpace)
+/** Cores dos shaders: tokens resolvidos de src/theme/palette.json (gerado por scripts/build-tokens.mjs).
+ *  Valor sRGB cru (shaders escrevem direto na tela), sem conversão para linear. */
+const SW = palette.swatches as Record<string, { hex: string }>
+const PC = palette.particles
+const sw = (name: string) => new Color().setStyle(SW[name].hex, LinearSRGBColorSpace)
 
 /* ---------- Perfis por seção ---------- */
 type Shape = 'cube' | 'cloud' | 'rings' | 'bars' | 'wave' | 'wirecube' | 'dust' | 'coins' | 'ground'
-type Cfg = { shape: Shape; anchor?: [number, number] | string; scale?: number; opacity?: number; bloom?: number; ca?: number; mouse?: number; m?: Partial<Cfg> }
+/** warm: fração de partículas coral (hero/CTA final 1; resto palette.particles.warmOutside). */
+type Cfg = { shape: Shape; anchor?: [number, number] | string; scale?: number; opacity?: number; bloom?: number; ca?: number; mouse?: number; warm?: number; m?: Partial<Cfg> }
 type Built = { pts: Float32Array; object: boolean; base: number; center: Vector3; size: number; rings?: number[]; wave?: { x0: number; amp: number; k: number; y0: number; y1: number } }
 type Profile = { el: HTMLElement; cfg: Cfg; top: number; built: Built; tex: DataTexture }
 
@@ -318,7 +354,7 @@ const wX = (v: View, x: number) => (x / v.W) * 2 * v.hw - v.hw
 const wY = (v: View, y: number) => v.hh - (y / v.H) * 2 * v.hh
 
 /** Pinned-aware: posição na viewport de um elemento (doc) para um scroll s; dentro de um pin, fica parado. */
-type Rect = { el: HTMLElement; x0: number; x1: number; top: number; h: number; pin: { spacerTop: number; start: number; end: number; rel: number } | null }
+type Rect = { el: HTMLElement; x0: number; x1: number; top: number; h: number; fixed?: boolean; pin: { spacerTop: number; start: number; end: number; rel: number } | null }
 function measure(el: HTMLElement): Rect {
   // data-particle-avoid="text": caixa justa do texto (Range), não a do bloco inteiro.
   let r = el.getBoundingClientRect()
@@ -328,6 +364,8 @@ function measure(el: HTMLElement): Rect {
     const t = range.getBoundingClientRect()
     if (t.width) r = t
   }
+  // Dentro de algo position: fixed (header): posição na viewport não muda com o scroll.
+  for (let p: HTMLElement | null = el; p; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return { el, x0: r.left, x1: r.right, top: r.top, h: r.height, fixed: true, pin: null }
   const st = ScrollTrigger.getAll().find((s) => s.pin && (s.pin as HTMLElement).contains(el))
   let pin: Rect['pin'] = null
   if (st) {
@@ -338,6 +376,7 @@ function measure(el: HTMLElement): Rect {
   return { el, x0: r.left, x1: r.right, top: r.top + scrollY, h: r.height, pin }
 }
 function viewTop(m: Rect, s: number) {
+  if (m.fixed) return m.top
   if (!m.pin) return m.top - s
   const { spacerTop, start, end, rel } = m.pin
   if (s < start) return spacerTop - s + rel
@@ -569,13 +608,13 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
   const gpu = new GPUComputationRenderer(T, T, renderer)
   if (!renderer.extensions.has('EXT_color_buffer_float')) gpu.setDataType(HalfFloatType)
   const rnd = makeRnd(7)
-  const info = new Float32Array(N * 3)
+  const info = new Float32Array(N * 4)
   const ref = new Float32Array(N * 2)
   const cloud = gpu.createTexture()
   const pos0 = gpu.createTexture()
   for (let i = 0; i < N; i++) {
     ref.set([((i % T) + 0.5) / T, (Math.floor(i / T) + 0.5) / T], i * 2)
-    info.set([rnd(), 0.55 + 0.45 * rnd(), rnd() < 0.04 ? 1 : 0], i * 3)
+    info.set([PC.glintMax * rnd() ** 2, 0.55 + 0.45 * rnd(), rnd() < PC.sparkShare ? 1 : 0, rnd()], i * 4)
     const u = rnd() * 2 - 1
     const th = rnd() * Math.PI * 2
     const r = 2.5 + 3.5 * Math.sqrt(rnd())
@@ -603,6 +642,7 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
   }
   const rects = Array.from({ length: MAX_RECTS }, () => new Vector4())
   const rectsPx = Array.from({ length: MAX_RECTS }, () => new Vector4())
+  const calmPx = Array.from({ length: MAX_CALM }, () => new Vector4())
 
   const velVar = gpu.addVariable('texVel', VEL_FRAG, gpu.createTexture())
   const posVar = gpu.addVariable('texPos', POS_FRAG, pos0)
@@ -644,7 +684,7 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
   const geo = new BufferGeometry()
   geo.setAttribute('position', new BufferAttribute(new Float32Array(N * 3), 3))
   geo.setAttribute('aRef', new BufferAttribute(ref, 2))
-  geo.setAttribute('aInfo', new BufferAttribute(info, 3))
+  geo.setAttribute('aInfo', new BufferAttribute(info, 4))
   const ptU = {
     ...target,
     tPos: { value: gpu.getCurrentRenderTarget(posVar).texture },
@@ -658,14 +698,25 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     uKeep: { value: 1 },
     uStatic: { value: still ? 1 : 0 },
     uCA: { value: 1 },
+    uTrans: { value: 0 },
+    uWarm: { value: 1 },
+    uHotMix: { value: PC.hotMix },
     uRectsPx: { value: rectsPx },
     uRectCount: { value: 0 },
     uFeather: { value: 40 * dpr },
-    cLight: { value: raw('--lav-light') },
-    cDeco: { value: raw('--lav-deco') },
-    cHot: { value: raw('--cta') },
-    cFringeA: { value: raw('--cta') },
-    cFringeB: { value: raw('--lav-mid') },
+    uCalmPx: { value: calmPx },
+    uCalmCount: { value: 0 },
+    uCalmR: { value: 160 * dpr },
+    cBase: { value: sw(PC.base) },
+    cGlint: { value: sw(PC.glint) },
+    cSparkA: { value: sw(PC.sparkA) },
+    cSparkB: { value: sw(PC.sparkB) },
+    cPulse: { value: sw(PC.pulse) },
+    cCoolA: { value: sw(PC.coolA) },
+    cCoolB: { value: sw(PC.coolB) },
+    cCalm: { value: sw(PC.calm) },
+    cFringeA: { value: sw(PC.fringeA) },
+    cFringeB: { value: sw(PC.fringeB) },
   }
   const points = new Points(geo, new ShaderMaterial({ vertexShader: PT_VERT, fragmentShader: PT_FRAG, uniforms: ptU, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, premultipliedAlpha: true }))
   points.frustumCulled = false
@@ -682,15 +733,19 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
   if (bloom) composer.addPass(bloom)
   const final = new ShaderPass(FINAL)
   const fu = final.uniforms
-  fu.cGlow.value = raw('--indigo')
-  fu.cFringeA.value = raw('--cta')
-  fu.cFringeB.value = raw('--lav-mid')
+  fu.cGlow.value = sw(PC.glow)
+  fu.cHalo.value = sw(PC.halo)
+  fu.uGlowA.value = PC.glowAlpha
+  fu.uHaloA.value = PC.haloAlpha
+  fu.cFringeA.value = sw(PC.fringeA)
+  fu.cFringeB.value = sw(PC.fringeB)
   composer.addPass(final)
 
   /* ---------- Layout: perfis, formas e áreas a evitar (lidos só em resize/refresh) ---------- */
   let view: View = { W: 1, H: 1, hw: 1, hh: 1, px: 1, cx: 0, mobile, N }
   let profiles: Profile[] = []
   let avoid: Rect[] = []
+  let calm: Rect[] = []
   const texPool: DataTexture[] = []
   const anchorOf = (sel: string) => {
     const el = document.querySelector<HTMLElement>(sel)
@@ -732,6 +787,7 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
       })
       .sort((p, q) => p.top - q.top)
     avoid = [...document.querySelectorAll<HTMLElement>('[data-particle-avoid]')].map(measure)
+    calm = [...document.querySelectorAll<HTMLElement>(CALM_SEL)].map(measure).filter((m) => m.h > 0 && m.x1 > m.x0)
     dirty = true
   }
 
@@ -910,14 +966,16 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     target.uGrowB.value.set(localGrow, B.built.base)
 
     const mix = (a: number | undefined, b: number | undefined, d: number) => (a ?? d) + ((b ?? d) - (a ?? d)) * tMix
-    ptU.uOpA.value = A.cfg.opacity ?? 0.5
-    ptU.uOpB.value = B.cfg.opacity ?? 0.5
+    ptU.uOpA.value = A.cfg.opacity ?? 0.25
+    ptU.uOpB.value = B.cfg.opacity ?? 0.25
+    ptU.uWarm.value = mix(A.cfg.warm, B.cfg.warm, PC.warmOutside)
     const trans = 4 * tMix * (1 - tMix)
     const ca = mix(A.cfg.ca, B.cfg.ca, 0)
-    ptU.uCA.value = Math.max(ca, trans)
+    ptU.uCA.value = ca
+    ptU.uTrans.value = trans
     fu.uCA.value = 0.004 * Math.max(ca, trans)
-    const glow = mix(A.cfg.bloom, B.cfg.bloom, 0) * 4
-    fu.uGlowAmt.value = glow
+    // Glow só onde há bloom (hero e CTA final): 0..1
+    fu.uGlowAmt.value = Math.min(1, mix(A.cfg.bloom, B.cfg.bloom, 0) / 0.25)
     const gp = st.A === st.B || tMix < 0.5 ? A.built.center : B.built.center
     fu.uGlowPos.value.set(gp.x / view.hw / 2 + 0.5, gp.y / view.hh / 2 + 0.5)
     if (bloom) {
@@ -942,6 +1000,14 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
       n++
     }
     vu.uRectCount.value = ptU.uRectCount.value = n
+    let c = 0
+    for (const m of calm) {
+      if (c >= MAX_CALM) break
+      const top = viewTop(m, s)
+      if (top > view.H || top + m.h < 0) continue
+      calmPx[c++].set(m.x0 * dpr, (view.H - top - m.h) * dpr, m.x1 * dpr, (view.H - top) * dpr)
+    }
+    ptU.uCalmCount.value = c
 
     // Cursor em mundo: raio do ponteiro; velocidade pelo ponto no plano z=0
     ray.setFromCamera(ndc.set(mouse.nx, mouse.ny), camera)

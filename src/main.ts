@@ -1,7 +1,7 @@
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import 'lenis/dist/lenis.css'
-import './styles/tokens.css'
+import './theme/tokens.css'
 import './styles/main.css'
 import './styles/demos.css'
 import './styles/select.css'

@@ -40,13 +40,13 @@
 }
 
 .btn-primary {
-  background: var(--primary);
+  background: var(--cta);
   color: var(--on-cta);
 }
 
 .btn-primary:hover {
-  background: var(--primary-hover);
-  box-shadow: 0 0 40px -6px color-mix(in srgb, var(--cta) 70%, transparent);
+  background: var(--cta-hover);
+  box-shadow: 0 0 40px -6px color-mix(in srgb, var(--primary) 55%, transparent);
 }
 
 .btn-dark {
@@ -192,8 +192,8 @@
 }
 
 .pay input:checked + span {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  background: var(--glow);
+  border-color: var(--primary);
   font-weight: 600;
 }
 
@@ -255,7 +255,7 @@
   width: 100%;
   height: 100%;
   border-radius: 3px 3px 0 0;
-  background: color-mix(in srgb, var(--lav-deco) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
   transform-origin: bottom;
   transform: scaleY(var(--h, 0.05));
   transition: transform 0.8s var(--ease);
@@ -397,7 +397,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 0.15rem 0.45rem;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--primary);
   color: var(--accent-text);
   margin-left: 0.35rem;
 }
@@ -484,7 +484,7 @@
 }
 
 .plan .btn-ghost:hover {
-  border-color: var(--lav-deco);
+  border-color: var(--primary);
 }
 
 .plan-flag {
@@ -494,7 +494,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 0.25rem 0.55rem;
-  background: var(--accent);
+  background: var(--primary);
   color: var(--on-cta);
 }
 
@@ -858,7 +858,7 @@
   border-color: var(--accent-text);
   box-shadow:
     0 0 0 1px var(--accent-text),
-    0 0 90px -30px var(--accent);
+    0 0 90px -30px var(--primary);
 }
 
 .amount .odo {
@@ -940,10 +940,10 @@
 }
 
 .frame {
-  --b: var(--lav-deco);
+  --b: var(--bracket);
   position: relative;
   border: 1px solid var(--line-strong);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--indigo-dim) 40%, transparent), color-mix(in srgb, var(--bg) 70%, transparent));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--navy) 40%, transparent), color-mix(in srgb, var(--bg) 70%, transparent));
 }
 .frame::after {
   content: '';
@@ -985,11 +985,11 @@
 }
 .btn-ghost {
   background: transparent;
-  color: var(--lav-light);
+  color: var(--text);
   border-color: var(--border);
 }
 .btn-ghost:hover {
-  border-color: var(--lav-deco);
+  border-color: var(--hover-border);
 }
 
 select,
@@ -1015,7 +1015,7 @@ select:focus-visible,
 input[type='text']:focus-visible,
 input[type='tel']:focus-visible {
   outline: none;
-  border-color: var(--lav-deco);
+  border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-glow);
 }
 ::placeholder {
@@ -1052,7 +1052,7 @@ input[type='tel']:focus-visible {
   font-weight: 400;
 }
 .slider output {
-  color: var(--accent-3);
+  color: var(--accent-text);
 }
 input[type='range'] {
   --p: 50%;
@@ -1065,11 +1065,11 @@ input[type='range'] {
 }
 input[type='range']::-webkit-slider-runnable-track {
   height: 2px;
-  background: linear-gradient(90deg, var(--lav-deco) var(--p), var(--border) var(--p));
+  background: linear-gradient(90deg, var(--primary) var(--p), var(--border) var(--p));
 }
 input[type='range']::-moz-range-track {
   height: 2px;
-  background: linear-gradient(90deg, var(--lav-deco) var(--p), var(--border) var(--p));
+  background: linear-gradient(90deg, var(--primary) var(--p), var(--border) var(--p));
 }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1096,20 +1096,20 @@ input[type='range']:focus-visible {
   border-radius: 0;
 }
 
-/* Calculadora: resultado em moldura com brilho indigo; o número-chave é coral */
+/* Calculadora: resultado em moldura com brilho violeta; o número-chave é --primary */
 .calc-grid {
   display: grid;
   grid-template-columns: 7fr 5fr;
   gap: var(--col-gap);
 }
 .calc-result {
-  background: radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--indigo) 70%, transparent), transparent 60%), linear-gradient(160deg, var(--surface-2), var(--surface));
+  background: radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--glow) 70%, transparent), transparent 60%), linear-gradient(160deg, var(--surface-2), var(--surface));
   color: var(--text);
   border-radius: 0;
 }
 .calc-hours strong {
   font-weight: 300;
-  color: var(--cta);
+  color: var(--accent-text);
 }
 .calc-foot {
   color: var(--text-2);
@@ -1144,7 +1144,7 @@ input[type='range']:focus-visible {
   width: 16px;
   height: 16px;
   fill: none;
-  stroke: var(--accent-3);
+  stroke: var(--deco);
   stroke-width: 1.6;
 }
 .plan .btn {
@@ -1154,10 +1154,10 @@ input[type='range']:focus-visible {
   --b: var(--cta);
   border-color: color-mix(in srgb, var(--cta) 60%, transparent);
   box-shadow: 0 0 60px -24px color-mix(in srgb, var(--cta) 45%, transparent);
-  background: linear-gradient(170deg, color-mix(in srgb, var(--indigo) 70%, transparent), color-mix(in srgb, var(--bg) 60%, transparent));
+  background: linear-gradient(170deg, color-mix(in srgb, var(--glow) 70%, transparent), color-mix(in srgb, var(--bg) 60%, transparent));
 }
 .plan.is-featured .plan-price .amount {
-  color: var(--cta);
+  color: var(--accent-text);
 }
 
 /* Formulário dentro do CTA */

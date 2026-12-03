@@ -28,11 +28,11 @@
 }
 .cs-trigger:focus-visible {
   outline: none;
-  border-color: var(--lav-deco);
+  border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-glow);
 }
 .cselect.is-open .cs-trigger {
-  border-color: var(--lav-deco);
+  border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-glow);
 }
 .cs-trigger[aria-invalid='true'] {
@@ -67,7 +67,7 @@
 }
 .cselect.is-open .cs-chev {
   transform: rotate(180deg);
-  color: var(--lav-deco);
+  color: var(--primary);
 }
 
 /* Painel: no <body>, posição calculada pelo JS */
@@ -85,7 +85,7 @@
   background: color-mix(in srgb, var(--surface-2) 97%, transparent);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+  box-shadow: 0 16px 40px var(--shadow);
   font: inherit;
   color: var(--text);
   opacity: 0;
@@ -133,13 +133,13 @@
   overscroll-behavior: contain;
   outline: none;
   scrollbar-width: thin;
-  scrollbar-color: var(--indigo) transparent;
+  scrollbar-color: var(--border) transparent;
 }
 .cs-list::-webkit-scrollbar {
   width: 6px;
 }
 .cs-list::-webkit-scrollbar-thumb {
-  background: var(--indigo);
+  background: var(--border);
   border-radius: 3px;
 }
 
@@ -169,7 +169,7 @@
 }
 /* Ativa (hover ou setas): fundo soft + leve deslocamento */
 .cs-opt.is-active {
-  background: var(--indigo);
+  background: var(--border);
 }
 .cs-text {
   flex: 1;
@@ -180,27 +180,27 @@
   transform: translateX(4px);
 }
 .cs-opt[aria-selected='true'] {
-  color: var(--cta);
+  color: var(--accent-text);
 }
-/* Selecionada + ativa: fundo mais escuro mantém o --cta acima de 4.5:1 */
+/* Selecionada + ativa: fundo mais escuro mantém o --accent-text acima de 4.5:1 */
 .cs-opt.is-active[aria-selected='true'] {
-  background: var(--indigo-dim);
+  background: var(--surface);
 }
 .cs-ico {
   flex: none;
   width: 18px;
   height: 18px;
-  color: var(--lav-deco);
+  color: var(--deco);
 }
 .cs-opt.is-active .cs-ico {
-  color: var(--lav-light);
+  color: var(--text);
 }
 /* Check desenhado pelo traço */
 .cs-check {
   flex: none;
   width: 16px;
   height: 16px;
-  color: var(--cta);
+  color: var(--primary);
 }
 .cs-check path {
   stroke-dasharray: 1;
@@ -225,7 +225,7 @@
     position: fixed;
     inset: 0;
     z-index: 999;
-    background: rgb(0 0 0 / 0.55);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
     opacity: 0;
     visibility: hidden;
     transition:
