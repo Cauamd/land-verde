@@ -52,7 +52,7 @@ export function countUp(el: HTMLElement, from: number, to: number, fmt: Fmt, dur
  */
 export function rollText(el: HTMLElement, text: string, animate: boolean) {
   const shape = text.replace(/\d/g, '0')
-  let cols = [...el.querySelectorAll<HTMLElement>('.roll-col')]
+  let cols = [...el.querySelectorAll<HTMLElement>('.odo-col')]
   if (el.dataset.shape !== shape) {
     el.dataset.shape = shape
     let i = 0
@@ -61,7 +61,7 @@ export function rollText(el: HTMLElement, text: string, animate: boolean) {
       [...text]
         .map((ch) =>
           /\d/.test(ch)
-            ? `<span class="roll"><span class="roll-col" style="--i:${i++}">${'0123456789'
+            ? `<span class="odo"><span class="odo-col" style="--i:${i++}">${'0123456789'
                 .split('')
                 .map((d) => `<span>${d}</span>`)
                 .join('')}</span></span>`
@@ -69,7 +69,7 @@ export function rollText(el: HTMLElement, text: string, animate: boolean) {
         )
         .join('') +
       `</span>`
-    cols = [...el.querySelectorAll<HTMLElement>('.roll-col')]
+    cols = [...el.querySelectorAll<HTMLElement>('.odo-col')]
     void el.offsetWidth // aplica a posição inicial antes de animar
   }
   el.querySelector('.visually-hidden')!.textContent = text

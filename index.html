@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#101B18" />
+    <meta name="theme-color" content="#0A0B1E" />
     <title>{{name}}: vendas, estoque e caixa do seu MEI num lugar só</title>
     <meta name="description" content="{{description}}" />
     <link rel="canonical" href="{{url}}" />
@@ -21,312 +21,143 @@
 
     <script>
       document.documentElement.classList.add('js')
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion-ok')
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion-ok', 'is-loading')
     </script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-    <div class="scroll-progress" aria-hidden="true"><span></span></div>
-    <div class="cursor" aria-hidden="true"><span class="cursor-label"></span></div>
-    <div class="preloader" aria-hidden="true">
-      <div class="pre-inner"><span class="brand-logo">{{logo}}</span><span class="pre-name">{{name}}</span></div>
-      <span class="pre-bar"><i></i></span>
-    </div>
 
-    <!-- Fundo: grid sutil, guias verticais, glows e grão -->
-    <div class="backdrop" aria-hidden="true">
-      <div class="bg-grid"></div>
-      <span class="bg-glow glow-1"></span>
-      <span class="bg-glow glow-2"></span>
-      <span class="bg-glow glow-3"></span>
-      <div class="guides"><div class="container"><i></i><i></i></div></div>
-    </div>
+    <!-- Camadas globais: fundo animado, névoa, grade estrutural, grão, cursor -->
+    <div class="stage-bg" aria-hidden="true"><span class="bg-layer bg-dark"></span><span class="bg-layer bg-mid"></span><span class="bg-layer bg-deep"></span><span class="fog fog-1"></span><span class="fog fog-2"></span><span class="fog fog-3"></span></div>
+    <div class="grid-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="grain" aria-hidden="true"></div>
+    <div class="cursor" aria-hidden="true"><span class="cursor-ring"></span><span class="cursor-dot"></span><span class="cursor-label"></span></div>
+
+    <!-- 0. Preloader -->
+    <div class="preloader" aria-hidden="true">
+      <div class="pre-axis pre-axis-x"></div>
+      <div class="pre-axis pre-axis-y"></div>
+      <div class="pre-cube" data-cube="pre"></div>
+      <p class="pre-count mono"><span>000</span>%</p>
+    </div>
 
     <header class="site-header">
-      <div class="container header-inner">
-        <a href="#topo" class="brand" aria-label="{{name}}, voltar ao início">
-          <span class="brand-logo">{{logo}}</span>
-          <span class="brand-name">{{name}}</span>
-        </a>
-
-        <nav class="nav" id="nav" aria-label="Principal">
-          <ul>
-            <li><a href="#recursos">Recursos</a></li>
-            <li><a href="#demo">Teste</a></li>
-            <li><a href="#precos">Preços</a></li>
-            <li><a href="#duvidas">Dúvidas</a></li>
-          </ul>
-        </nav>
-
-        <div class="header-actions">
-          <a href="#comecar" class="link-cta header-cta">Testar grátis <span aria-hidden="true">↗</span></a>
-          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir menu">
-            <span></span><span></span>
-          </button>
-        </div>
-      </div>
+      <a href="#topo" class="brand" aria-label="{{name}}, voltar ao início">
+        <span class="brand-logo">{{logo}}</span>
+        <span class="brand-name">{{name}}<sup>®</sup></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span></button>
+      <nav class="nav" aria-label="Principal"><ul><!--render:nav--></ul></nav>
+      <!--render:cta:header-cta-->
     </header>
 
+    <div class="menu" id="menu" hidden>
+      <div class="menu-inner">
+        <p class="menu-label mono">Navegação</p>
+        <ul class="menu-links"><!--render:nav--></ul>
+        <p class="menu-label mono">Contato</p>
+        <ul class="menu-contact">
+          <li><a href="mailto:{{email}}" data-roll>{{email}}</a></li>
+          <li><a href="{{waUrl}}" target="_blank" rel="noopener" data-roll>WhatsApp {{whatsapp}}</a></li>
+        </ul>
+      </div>
+    </div>
+
     <main id="conteudo">
-      <!-- HERO -->
-      <section class="hero" id="topo" aria-labelledby="hero-titulo">
-        <div class="container grid-12 hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow" data-hero-fade>{{tagline}}</p>
-            <h1 id="hero-titulo" class="hero-title" data-split-lines>Pare de perder dinheiro com planilha e caderninho.</h1>
-          </div>
+      <!-- 1. HERO -->
+      <section class="hero" id="topo" data-bg="dark" aria-labelledby="hero-titulo">
+        <canvas class="hero-canvas" aria-hidden="true"></canvas>
+        <div class="hero-static" aria-hidden="true"></div>
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-cube" aria-hidden="true">
+          <div class="hero-axis hero-axis-x"></div>
+          <div class="hero-axis hero-axis-y"></div>
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow mono" data-hero-in>{{copy.hero.eyebrow}}</p>
+          <h1 id="hero-titulo" class="visually-hidden">{{name}}: gestão de vendas, estoque, fiado e caixa para MEI</h1>
+          <p class="hero-title" aria-hidden="true"><!--render:heroPhrases--></p>
+          <p class="hero-sub" data-hero-in>{{copy.hero.sub}}</p>
+        </div>
+        <div class="hero-contact" data-hero-in>
+          <a href="mailto:{{email}}" class="mono" data-roll>{{email}}</a>
+          <a href="{{waUrl}}" target="_blank" rel="noopener" class="mono" data-roll>WhatsApp {{whatsapp}}</a>
+        </div>
+      </section>
 
-          <div class="hero-visual" data-parallax="-0.1">
-            <div class="mockup" data-tilt>
-              <div class="mockup-bar"><span></span><span></span><span></span><em class="mono">hoje · sexta</em></div>
-              <div class="mockup-body">
-                <div class="kpis">
-                  <div class="kpi"><small>Vendido hoje</small><strong class="mono">R$ 1.284,50</strong><span class="up">+18% que ontem</span></div>
-                  <div class="kpi"><small>A receber</small><strong class="mono">R$ 320,00</strong><span>3 clientes</span></div>
-                </div>
-                <div class="mini-chart" aria-hidden="true">
-                  <i style="--h: 0.4"></i><i style="--h: 0.62"></i><i style="--h: 0.48"></i><i style="--h: 0.75"></i><i style="--h: 0.58"></i><i style="--h: 0.88"></i><i class="today" style="--h: 0.96"></i>
-                </div>
-                <ul class="mock-list">
-                  <li><span>Bolo de pote ×4</span><b class="mono">R$ 48,00</b></li>
-                  <li><span>Corte + escova</span><b class="mono">R$ 90,00</b></li>
-                  <li class="warn"><span>Brigadeiro: restam 6</span><b>Repor</b></li>
-                </ul>
-              </div>
-            </div>
-            <div class="receipt receipt-hero" aria-hidden="true">
-              <p class="receipt-head">RECIBO Nº 0482</p>
-              <p class="receipt-line"><span>Bolo de pote ×4</span><span>48,00</span></p>
-              <p class="receipt-line"><span>Pix</span><span>pago ✓</span></p>
-              <p class="receipt-total"><span>TOTAL</span><span>R$ 48,00</span></p>
-            </div>
-          </div>
+      <!-- 2. A LACUNA -->
+      <section class="gap block" data-bg="dark" aria-labelledby="lacuna-titulo">
+        <div class="col gap-head">
+          <p class="tag mono">{{copy.gap.tag}}</p>
+          <h2 id="lacuna-titulo" class="title-2 center" data-words><!--render:title:copy.gap.title--></h2>
+        </div>
+        <div class="stack"><!--render:gapCards--></div>
+      </section>
 
-          <div class="hero-foot">
-            <p class="hero-sub" data-hero-fade>
-              Venda, estoque, contas e clientes no celular. Você anota a venda em segundos e o {{name}} faz a conta, emite o recibo e avisa o que está acabando.
-            </p>
-            <div class="hero-ctas" data-hero-fade>
-              <a href="#comecar" class="btn btn-primary btn-lg" data-magnetic data-ripple>Testar {{trialDays}} dias grátis</a>
-              <a href="#demo" class="link-cta" data-cursor="Ver">Ver funcionando <span aria-hidden="true">↗</span></a>
+      <!-- 3. HUB -->
+      <section class="hub block" id="solucoes" data-bg="dark" aria-labelledby="hub-titulo">
+        <div class="hub-pin">
+          <div class="col hub-head">
+            <p class="tag mono">{{copy.hub.tag}}</p>
+            <h2 id="hub-titulo" class="title-2" data-words><!--render:title:copy.hub.title--></h2>
+          </div>
+          <figure class="hub-diagram" aria-hidden="true">
+            <div class="hub-zoom">
+              <svg class="hub-svg" viewBox="-400 -400 800 800"></svg>
+              <div class="hub-core" data-cube="hub"></div>
+              <ul class="hub-labels"></ul>
             </div>
-            <p class="hero-scroll mono" data-hero-fade aria-hidden="true">Role para ver ↓</p>
+          </figure>
+          <div class="col hub-list" role="list"><!--render:hubItems--></div>
+        </div>
+      </section>
+
+      <!-- 4. RESULTADO -->
+      <section class="results block" data-bg="deep" aria-labelledby="res-titulo">
+        <div class="col">
+          <h2 id="res-titulo" class="title-2" data-words><!--render:title:copy.results.title--></h2>
+          <div class="results-bar">
+            <p>{{copy.results.sub}}</p>
+            <!--render:cta-->
+          </div>
+          <ul class="bens"><!--render:resultsCards--></ul>
+        </div>
+      </section>
+
+      <!-- 5. PROCESSO -->
+      <section class="process" id="processo" data-bg="dark" aria-labelledby="proc-titulo">
+        <div class="proc-pin">
+          <h2 id="proc-titulo" class="proc-title"><!--render:title:copy.process.title--></h2>
+          <div class="proc-num" aria-hidden="true"><div class="proc-num-track"><!--render:processNums--></div></div>
+          <ol class="proc-steps"><!--render:processSteps--></ol>
+          <div class="proc-floor" aria-hidden="true"><div class="proc-bars"></div><span class="proc-dot"></span></div>
+        </div>
+      </section>
+
+      <!-- 6. CONSTRUÍMOS -->
+      <section class="build block" id="trabalho" data-bg="dark" aria-labelledby="build-titulo">
+        <div class="col build-head">
+          <h2 id="build-titulo" class="title-2" data-words><!--render:title:copy.build.title--></h2>
+        </div>
+        <div class="build-pin">
+          <div class="build-card">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <div class="build-list"><!--render:buildItems--></div>
+            <div class="build-art" aria-hidden="true">
+              <svg class="build-svg" viewBox="-200 -200 400 400"></svg>
+              <div class="build-cube" data-cube="build"></div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- MARQUEE -->
-      <section class="marquee-band" aria-label="Quem já usa">
-        <div class="container"><p class="eyebrow">Feito para quem vende todo dia</p></div>
-        <div class="marquee">
-          <ul class="marquee-track">
-            <li>Salão de beleza</li><li>Loja de roupa</li><li>Food truck</li><li>Confeitaria</li><li>Autônomos</li><li>Barbearia</li><li>Manicure</li><li>Pet shop</li><li>Artesanato</li><li>Marmitaria</li><li>Assistência técnica</li><li>Revendedora</li>
-          </ul>
-        </div>
-      </section>
-
-      <!-- 01 PROBLEMA -->
-      <section class="section problems" aria-labelledby="problemas-titulo">
-        <div class="container">
+      <!-- 7. DEMOS -->
+      <section class="demo block" id="demo" data-bg="mid" aria-labelledby="demo-titulo">
+        <div class="wide">
           <header class="sec-head">
-            <p class="sec-label" data-reveal><span class="sec-num">01</span>Problema</p>
-            <h2 id="problemas-titulo" class="section-title" data-reveal>O dinheiro some nos detalhes.</h2>
-            <p class="section-lead" data-reveal>Mesma venda, três lugares diferentes. Nenhum conversa com o outro.</p>
-          </header>
-
-          <div class="grid-12 compare">
-            <figure class="desync frame" data-reveal>
-              <figcaption class="frame-label mono">Hoje: tudo separado</figcaption>
-              <svg class="desync-svg" viewBox="0 0 600 400" aria-hidden="true">
-                <g class="desync-lines">
-                  <path d="M120 100L272 112" /><path d="M318 115L470 128" />
-                  <path d="M120 100L190 186" /><path d="M214 216L290 310" />
-                  <path d="M470 128L398 202" /><path d="M370 232L290 310" />
-                </g>
-                <g class="desync-x">
-                  <path d="M285 103l20 20M305 103l-20 20" />
-                  <path d="M192 192l20 20M212 192l-20 20" />
-                  <path d="M374 207l20 20M394 207l-20 20" />
-                </g>
-                <circle class="desync-ping" cx="295" cy="113" r="16" />
-                <circle class="desync-ping" cx="202" cy="202" r="16" />
-                <circle class="desync-ping" cx="384" cy="217" r="16" />
-              </svg>
-              <ul class="desync-nodes">
-                <li style="--x: 20%; --y: 25%">Planilha</li>
-                <li style="--x: 78.3%; --y: 32%">Caderno</li>
-                <li style="--x: 48.3%; --y: 77.5%">WhatsApp</li>
-              </ul>
-              <span class="desync-tag mono" style="--x: 49%; --y: 15%">sem sincronia</span>
-              <span class="desync-tag mono" style="--x: 21%; --y: 56%">sem sincronia</span>
-              <span class="desync-tag mono" style="--x: 80%; --y: 60%">sem sincronia</span>
-            </figure>
-
-            <div class="connected frame" data-reveal>
-              <p class="frame-label mono">Com o {{name}}: tudo ligado</p>
-            <figure class="hub">
-              <figcaption class="visually-hidden">O {{name}} liga vendas, estoque, financeiro, clientes, recibos e relatórios num lugar só.</figcaption>
-              <svg class="hub-svg" viewBox="-300 -300 600 600" aria-hidden="true">
-                <circle class="hub-ring ring-outer" r="230" />
-                <circle class="hub-ring ring-inner" r="128" />
-                <g class="hub-spokes">
-                  <path class="spoke" pathLength="1" d="M0 0L0 -230" />
-                  <path class="spoke" pathLength="1" d="M0 0L199 -115" />
-                  <path class="spoke" pathLength="1" d="M0 0L199 115" />
-                  <path class="spoke" pathLength="1" d="M0 0L0 230" />
-                  <path class="spoke" pathLength="1" d="M0 0L-199 115" />
-                  <path class="spoke" pathLength="1" d="M0 0L-199 -115" />
-                </g>
-                <g class="hub-pulses">
-                  <path class="pulse" pathLength="100" d="M0 -230L0 0" />
-                  <path class="pulse rev" pathLength="100" d="M0 0L199 -115" />
-                  <path class="pulse" pathLength="100" d="M199 115L0 0" />
-                  <path class="pulse rev" pathLength="100" d="M0 0L0 230" />
-                  <path class="pulse" pathLength="100" d="M-199 115L0 0" />
-                  <path class="pulse rev" pathLength="100" d="M0 0L-199 -115" />
-                </g>
-                <g class="hub-dots">
-                  <circle r="3" cx="0" cy="-128" /><circle r="3" cx="111" cy="-64" /><circle r="3" cx="111" cy="64" />
-                  <circle r="3" cx="0" cy="128" /><circle r="3" cx="-111" cy="64" /><circle r="3" cx="-111" cy="-64" />
-                </g>
-              </svg>
-              <div class="hub-core"><span class="brand-logo">{{logo}}</span>{{name}}</div>
-              <ul class="hub-nodes">
-                <li style="--x: 50%; --y: 11.7%">Vendas</li>
-                <li style="--x: 83.2%; --y: 30.8%">Estoque</li>
-                <li style="--x: 83.2%; --y: 69.2%">Financeiro</li>
-                <li style="--x: 50%; --y: 88.3%">Clientes</li>
-                <li style="--x: 16.8%; --y: 69.2%">Recibos</li>
-                <li style="--x: 16.8%; --y: 30.8%">Relatórios</li>
-              </ul>
-            </figure>
-            </div>
-          </div>
-
-          <div class="cards-3" data-stagger>
-
-              <article class="problem card glow">
-                <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg></span>
-                <div>
-                  <h3>Planilha bagunçada</h3>
-                  <p>Uma aba para vendas, outra para gastos, uma fórmula quebrada. No fim do mês ninguém sabe quanto sobrou.</p>
-                </div>
-              </article>
-              <article class="problem card glow">
-                <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-                <div>
-                  <h3>Esqueceu de cobrar</h3>
-                  <p>"Depois eu te pago" vira R$ 50 aqui, R$ 80 ali. O fiado anotado no papel some junto com o papel.</p>
-                </div>
-              </article>
-              <article class="problem card glow">
-                <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></span>
-                <div>
-                  <h3>Estoque furado</h3>
-                  <p>O cliente pede, você jura que tinha, e não tem. Ou compra de novo o que ainda estava parado no fundo.</p>
-                </div>
-              </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- 02 RECURSOS (pinned) -->
-      <section class="section features" id="recursos" aria-labelledby="recursos-titulo">
-        <div class="container">
-          <div class="grid-12 features-grid frame">
-            <div class="features-copy">
-              <p class="sec-label"><span class="sec-num">02</span>Recursos</p>
-              <h2 id="recursos-titulo" class="section-title features-title">Um app. Seis problemas a menos.</h2>
-              <div class="feature-progress" aria-hidden="true"><span></span></div>
-              <div class="feature-tabs" role="tablist" aria-label="Recursos" aria-orientation="vertical">
-                <button role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true" class="feature-tab">
-                  <strong>Vendas</strong><span>Registre uma venda em 3 toques, com Pix, dinheiro ou cartão.</span>
-                </button>
-                <button role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1" class="feature-tab">
-                  <strong>Estoque</strong><span>Cada venda baixa o estoque sozinha. Você recebe aviso antes de acabar.</span>
-                </button>
-                <button role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1" class="feature-tab">
-                  <strong>Financeiro</strong><span>Entradas, saídas e quanto sobrou de verdade no mês.</span>
-                </button>
-                <button role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1" class="feature-tab">
-                  <strong>Clientes e fiado</strong><span>Quem comprou, quanto deve e um botão para cobrar no WhatsApp.</span>
-                </button>
-                <button role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" tabindex="-1" class="feature-tab">
-                  <strong>Recibos</strong><span>Recibo bonito com o seu nome, enviado por WhatsApp ou impresso.</span>
-                </button>
-                <button role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" tabindex="-1" class="feature-tab">
-                  <strong>Relatórios</strong><span>O que mais vende, o melhor dia e o lucro do mês, sem fórmula.</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="features-stage">
-              <div class="feature-screen">
-                <div role="tabpanel" id="panel-0" aria-labelledby="tab-0" class="feature-panel is-active">
-                  <p class="panel-title">Nova venda</p>
-                  <div class="fake-field"><small>Produto</small><span>Camiseta básica ×2</span></div>
-                  <div class="chip-row"><span class="chip is-on">Pix</span><span class="chip">Dinheiro</span><span class="chip">Cartão</span></div>
-                  <div class="panel-total"><small>Total</small><strong class="mono">R$ 99,80</strong></div>
-                  <span class="fake-btn">Registrar venda</span>
-                </div>
-                <div role="tabpanel" id="panel-1" aria-labelledby="tab-1" class="feature-panel" hidden>
-                  <p class="panel-title">Estoque</p>
-                  <ul class="stock-mini">
-                    <li><span>Camiseta básica</span><i style="--w: 72%"></i><b class="mono">24</b></li>
-                    <li><span>Boné</span><i style="--w: 45%"></i><b class="mono">15</b></li>
-                    <li class="low"><span>Caneca</span><i style="--w: 12%"></i><b class="mono">4</b></li>
-                  </ul>
-                  <p class="panel-alert">Caneca está acabando. Quer repor?</p>
-                </div>
-                <div role="tabpanel" id="panel-2" aria-labelledby="tab-2" class="feature-panel" hidden>
-                  <p class="panel-title">Novembro</p>
-                  <div class="money-rows">
-                    <p><span>Entrou</span><b class="mono pos">R$ 8.420,00</b></p>
-                    <p><span>Saiu</span><b class="mono">R$ 3.115,40</b></p>
-                    <p class="big"><span>Sobrou</span><b class="mono">R$ 5.304,60</b></p>
-                  </div>
-                </div>
-                <div role="tabpanel" id="panel-3" aria-labelledby="tab-3" class="feature-panel" hidden>
-                  <p class="panel-title">Fiado em aberto</p>
-                  <ul class="clients-mini">
-                    <li><span class="avatar" aria-hidden="true">MA</span><span>Maria Aparecida<small>há 12 dias</small></span><b class="mono">R$ 80,00</b></li>
-                    <li><span class="avatar" aria-hidden="true">JP</span><span>João Pedro<small>há 5 dias</small></span><b class="mono">R$ 45,00</b></li>
-                  </ul>
-                  <span class="fake-btn">Cobrar no WhatsApp</span>
-                </div>
-                <div role="tabpanel" id="panel-4" aria-labelledby="tab-4" class="feature-panel" hidden>
-                  <div class="receipt receipt-static">
-                    <p class="receipt-head">{{name}} · RECIBO Nº 0483</p>
-                    <p class="receipt-line"><span>Camiseta básica ×2</span><span>99,80</span></p>
-                    <p class="receipt-line"><span>Pagamento</span><span>Pix</span></p>
-                    <p class="receipt-total"><span>TOTAL</span><span>R$ 99,80</span></p>
-                    <p class="receipt-foot">Obrigado pela compra!</p>
-                  </div>
-                </div>
-                <div role="tabpanel" id="panel-5" aria-labelledby="tab-5" class="feature-panel" hidden>
-                  <p class="panel-title">Mais vendidos</p>
-                  <ul class="rank">
-                    <li><span>Bolo de pote</span><i style="--w: 92%"></i></li>
-                    <li><span>Brigadeiro</span><i style="--w: 70%"></i></li>
-                    <li><span>Torta de limão</span><i style="--w: 44%"></i></li>
-                  </ul>
-                  <p class="panel-alert">Sábado é o seu melhor dia.</p>
-                </div>
-              </div>
-              <div class="features-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 03 TESTE -->
-      <section class="section demo" id="demo" aria-labelledby="demo-titulo">
-        <div class="container">
-          <header class="sec-head">
-            <p class="sec-label" data-reveal><span class="sec-num">03</span>Teste</p>
-            <h2 id="demo-titulo" class="section-title" data-reveal>Faça uma venda agora.</h2>
-            <p class="section-lead" data-reveal>Sem cadastro. Escolha um produto e registre. Veja o caixa, o gráfico e o estoque mudarem na hora.</p>
+            <p class="tag mono">{{copy.demo.tag}}</p>
+            <h2 id="demo-titulo" class="title-2" data-words><!--render:title:copy.demo.title--></h2>
+            <p class="section-lead">{{copy.demo.lead}}</p>
           </header>
 
           <div class="demo-grid frame" data-reveal>
@@ -334,21 +165,18 @@
               <p class="frame-label mono">Caixa</p>
               <label for="demo-product">Produto</label>
               <select id="demo-product" name="product"></select>
-
               <span class="label" id="qty-label">Quantidade</span>
               <div class="stepper" role="group" aria-labelledby="qty-label">
                 <button type="button" data-step="-1" aria-label="Diminuir quantidade">−</button>
                 <output id="demo-qty" class="mono" aria-live="polite">1</output>
                 <button type="button" data-step="1" aria-label="Aumentar quantidade">+</button>
               </div>
-
               <fieldset class="pay">
                 <legend class="label">Pagamento</legend>
                 <label><input type="radio" name="pay" value="Pix" checked /><span>Pix</span></label>
                 <label><input type="radio" name="pay" value="Dinheiro" /><span>Dinheiro</span></label>
                 <label><input type="radio" name="pay" value="Cartão" /><span>Cartão</span></label>
               </fieldset>
-
               <button class="btn btn-primary btn-block" type="submit" data-ripple>Registrar venda</button>
               <p class="form-msg" id="demo-msg" role="status" aria-live="polite"></p>
             </form>
@@ -368,76 +196,49 @@
             <div class="demo-printer" aria-live="polite">
               <p class="frame-label mono">Recibo</p>
               <div class="printer-slot" aria-hidden="true"></div>
-              <div class="receipt-roll" id="receipt-roll">
-                <p class="receipt-empty">O recibo da sua venda sai aqui.</p>
+              <div class="receipt-roll" id="receipt-roll"><p class="receipt-empty">O recibo da sua venda sai aqui.</p></div>
+            </div>
+          </div>
+
+          <header class="sec-head sub-head">
+            <p class="tag mono">{{copy.calc.tag}}</p>
+            <h2 id="calc-titulo" class="title-2" data-words><!--render:title:copy.calc.title--></h2>
+          </header>
+          <div class="calc-grid">
+            <div class="sliders frame" data-reveal>
+              <p class="frame-label mono">Seu dia a dia</p>
+              <div class="slider">
+                <label for="c-sales">Vendas por dia <output for="c-sales" class="mono" id="c-sales-out">15</output></label>
+                <input type="range" id="c-sales" min="1" max="100" value="15" />
+              </div>
+              <div class="slider">
+                <label for="c-min">Minutos para anotar e conferir cada venda <output for="c-min" class="mono" id="c-min-out">3</output></label>
+                <input type="range" id="c-min" min="1" max="10" value="3" />
+              </div>
+              <div class="slider">
+                <label for="c-days">Dias trabalhados no mês <output for="c-days" class="mono" id="c-days-out">24</output></label>
+                <input type="range" id="c-days" min="4" max="31" value="24" />
+              </div>
+              <div class="slider">
+                <label for="c-hour">Quanto vale sua hora (R$) <output for="c-hour" class="mono" id="c-hour-out">30</output></label>
+                <input type="range" id="c-hour" min="10" max="200" step="5" value="30" />
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 04 COMO FUNCIONA -->
-      <section class="section steps" aria-labelledby="passos-titulo">
-        <div class="container">
-          <header class="sec-head">
-            <p class="sec-label" data-reveal><span class="sec-num">04</span>Como funciona</p>
-            <h2 id="passos-titulo" class="section-title" data-reveal>Pronto em 10 minutos.</h2>
-          </header>
-          <div class="steps-track">
-            <div class="steps-line" aria-hidden="true"><span></span></div>
-            <ol class="steps-list">
-              <li class="step" data-reveal><span class="step-num mono">1</span><h3>Crie sua conta</h3><p>Só nome, WhatsApp e o tipo do seu negócio. Sem cartão.</p></li>
-              <li class="step" data-reveal><span class="step-num mono">2</span><h3>Cadastre seus produtos</h3><p>Digite ou tire foto da lista. Dá para importar da planilha também.</p></li>
-              <li class="step" data-reveal><span class="step-num mono">3</span><h3>Venda e acompanhe</h3><p>Cada venda atualiza o caixa e o estoque. Você só vende.</p></li>
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <!-- 05 RESULTADOS -->
-      <section class="section proof" aria-labelledby="prova-titulo">
-        <div class="container">
-          <header class="sec-head">
-            <p class="sec-label" data-reveal><span class="sec-num">05</span>Resultados</p>
-            <h2 id="prova-titulo" class="section-title" data-reveal>Menos conta. Mais venda.</h2>
-          </header>
-          <dl class="stats">
-            <div class="stat frame"><dt>negócios usando</dt><dd class="mono"><span data-count="12400" data-format="int">00.000</span><em>+</em></dd></div>
-            <div class="stat frame"><dt>largam a planilha no primeiro mês</dt><dd class="mono"><span data-count="92" data-format="int">000</span><em>%</em></dd></div>
-            <div class="stat frame"><dt>horas economizadas por semana, em média</dt><dd class="mono"><span data-count="6" data-format="int">00</span><em>h</em></dd></div>
-            <div class="stat frame"><dt>nota na loja de apps</dt><dd class="mono"><span data-count="4.8" data-format="dec">0,0</span></dd></div>
-          </dl>
-
-          <div class="carousel" aria-roledescription="carrossel" aria-label="Depoimentos">
-            <div class="carousel-head">
-              <p class="eyebrow">Quem usa conta</p>
-              <div class="carousel-nav">
-                <button type="button" class="round-btn" data-dir="-1" aria-label="Depoimento anterior">←</button>
-                <button type="button" class="round-btn" data-dir="1" aria-label="Próximo depoimento">→</button>
-              </div>
-            </div>
-            <div class="carousel-viewport" data-cursor="Arrastar" tabindex="0" aria-label="Arraste ou use as setas para ver mais depoimentos">
-              <ul class="carousel-track">
-                <li class="quote card glow"><blockquote>"Eu anotava fiado num caderno e perdia uns R$ 300 por mês. Agora o app me lembra e eu cobro pelo WhatsApp."</blockquote><p><strong>Rosângela</strong> · Doceria, Belo Horizonte</p></li>
-                <li class="quote card glow"><blockquote>"Fecho o caixa do salão em 2 minutos. Antes era uma hora de calculadora no domingo."</blockquote><p><strong>Thiago</strong> · Barbearia, Recife</p></li>
-                <li class="quote card glow"><blockquote>"Descobri que a camiseta preta dava o triplo do lucro da branca. Mudei a compra toda."</blockquote><p><strong>Juliana</strong> · Loja de roupa, Curitiba</p></li>
-                <li class="quote card glow"><blockquote>"O recibo sai com o meu nome. O cliente acha que eu sou empresa grande."</blockquote><p><strong>Marcos</strong> · Assistência técnica, Goiânia</p></li>
-                <li class="quote card glow"><blockquote>"No food truck eu não tenho tempo. São três toques e a venda está lá, com Pix e tudo."</blockquote><p><strong>Carla</strong> · Food truck, Porto Alegre</p></li>
-              </ul>
+            <div class="calc-result frame" data-reveal aria-live="polite">
+              <p class="frame-label mono">Você ganha de volta, por mês</p>
+              <p class="calc-hours"><strong class="mono" id="calc-hours">0</strong> horas</p>
+              <p class="calc-money">que valem <strong class="mono" id="calc-money">R$ 0</strong></p>
+              <p class="calc-foot">{{copy.calc.foot}}</p>
+              <a href="#comecar" class="btn btn-primary btn-lg" data-magnetic data-ripple>{{copy.calc.button}}</a>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- 06 PREÇOS -->
-      <section class="section pricing" id="precos" aria-labelledby="precos-titulo">
-        <div class="container">
-          <header class="sec-head sec-head-row">
+          <header class="sec-head sub-head sec-head-row" id="precos">
             <div>
-              <p class="sec-label" data-reveal><span class="sec-num">06</span>Preços</p>
-              <h2 id="precos-titulo" class="section-title" data-reveal>Custa menos que um fiado esquecido.</h2>
+              <p class="tag mono">{{copy.pricing.tag}}</p>
+              <h2 id="precos-titulo" class="title-2" data-words><!--render:title:copy.pricing.title--></h2>
             </div>
-            <div class="billing" data-reveal>
+            <div class="billing">
               <span id="billing-monthly" class="billing-label is-on">Mensal</span>
               <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="billing-annual" id="billing-switch"><span></span></button>
               <span id="billing-annual" class="billing-label">Anual <em class="badge">{{annualDiscount}}% off</em></span>
@@ -464,154 +265,72 @@
               </div>
             </div>
           </div>
-
-          <div class="plans" data-stagger>
-            <!--plans-->
-          </div>
-          <p class="plans-note mono" data-reveal>Todos os planos têm {{trialDays}} dias grátis. Sem fidelidade.</p>
+          <div class="plans"><!--render:plans--></div>
+          <p class="plans-note mono">{{copy.pricing.note}}</p>
         </div>
       </section>
 
-      <!-- 07 CALCULADORA -->
-      <section class="section calc" aria-labelledby="calc-titulo">
-        <div class="container">
-          <header class="sec-head">
-            <p class="sec-label" data-reveal><span class="sec-num">07</span>Faça a conta</p>
-            <h2 id="calc-titulo" class="section-title" data-reveal>Quanto o caderninho te custa?</h2>
-          </header>
-          <div class="grid-12 calc-grid">
-            <div class="sliders frame" data-reveal>
-              <p class="frame-label mono">Seu dia a dia</p>
-              <div class="slider">
-                <label for="c-sales">Vendas por dia <output for="c-sales" class="mono" id="c-sales-out">15</output></label>
-                <input type="range" id="c-sales" min="1" max="100" value="15" />
-              </div>
-              <div class="slider">
-                <label for="c-min">Minutos para anotar e conferir cada venda <output for="c-min" class="mono" id="c-min-out">3</output></label>
-                <input type="range" id="c-min" min="1" max="10" value="3" />
-              </div>
-              <div class="slider">
-                <label for="c-days">Dias trabalhados no mês <output for="c-days" class="mono" id="c-days-out">24</output></label>
-                <input type="range" id="c-days" min="4" max="31" value="24" />
-              </div>
-              <div class="slider">
-                <label for="c-hour">Quanto vale sua hora (R$) <output for="c-hour" class="mono" id="c-hour-out">30</output></label>
-                <input type="range" id="c-hour" min="10" max="200" step="5" value="30" />
-              </div>
-            </div>
-            <div class="calc-result" data-reveal aria-live="polite">
-              <p class="calc-label mono">Você ganha de volta, por mês</p>
-              <p class="calc-hours"><strong class="mono" id="calc-hours">0</strong> horas</p>
-              <p class="calc-money">que valem <strong class="mono" id="calc-money">R$ 0</strong></p>
-              <p class="calc-foot">Estimativa: o {{name}} corta cerca de 80% do tempo gasto anotando e somando vendas.</p>
-              <a href="#comecar" class="btn btn-dark btn-lg" data-magnetic data-ripple>Quero esse tempo de volta</a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <!-- 8. CTA FINAL -->
+      <section class="cta" id="comecar" data-bg="deep" aria-labelledby="cta-titulo">
+        <svg class="cta-rays" viewBox="-500 -300 1000 600" aria-hidden="true"></svg>
+        <h2 id="cta-titulo" class="cta-title"><span class="visually-hidden">{{copy.cta.title}}</span><span class="cta-scramble" aria-hidden="true">{{copy.cta.title}}</span></h2>
+        <a href="#lead-form" class="link-cta cta-link" data-roll data-magnetic data-cursor="Começar">{{copy.cta.link}} <span aria-hidden="true">↗</span></a>
 
-      <!-- 08 FAQ -->
-      <section class="section faq" id="duvidas" aria-labelledby="faq-titulo">
-        <div class="container grid-12 faq-grid">
-          <header class="sec-head faq-head">
-            <p class="sec-label" data-reveal><span class="sec-num">08</span>Dúvidas</p>
-            <h2 id="faq-titulo" class="section-title" data-reveal>Perguntas de quem está começando.</h2>
-          </header>
-          <div class="accordion" data-stagger>
-            <div class="acc-item">
-              <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-1" id="faq-1-btn">Preciso entender de computador?<span class="acc-icon" aria-hidden="true"></span></button></h3>
-              <div class="acc-panel" id="faq-1" role="region" aria-labelledby="faq-1-btn"><div><p>Não. Se você usa WhatsApp, usa o {{name}}. Funciona no celular, no tablet e no computador.</p></div></div>
+        <form class="lead-form frame" id="lead-form" novalidate data-reveal>
+          <div class="form-body">
+            <p class="frame-label mono">{{copy.cta.formLabel}}</p>
+            <p class="form-lead">{{copy.cta.formLead}}</p>
+            <div class="field">
+              <label for="f-name">Seu nome</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required minlength="2" aria-describedby="f-name-err" />
+              <p class="field-err" id="f-name-err"></p>
             </div>
-            <div class="acc-item">
-              <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-2" id="faq-2-btn">Funciona sem internet?<span class="acc-icon" aria-hidden="true"></span></button></h3>
-              <div class="acc-panel" id="faq-2" role="region" aria-labelledby="faq-2-btn"><div><p>Sim. Você registra vendas sem sinal e tudo sincroniza quando a internet voltar.</p></div></div>
+            <div class="field">
+              <label for="f-phone">WhatsApp</label>
+              <input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 91234-5678" required aria-describedby="f-phone-err" />
+              <p class="field-err" id="f-phone-err"></p>
             </div>
-            <div class="acc-item">
-              <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-3" id="faq-3-btn">Serve para o MEI declarar o faturamento?<span class="acc-icon" aria-hidden="true"></span></button></h3>
-              <div class="acc-panel" id="faq-3" role="region" aria-labelledby="faq-3-btn"><div><p>Sim. O relatório anual mostra o total que entrou, separado por mês, pronto para a declaração anual do MEI.</p></div></div>
+            <div class="field">
+              <label for="f-type">Tipo de negócio</label>
+              <select id="f-type" name="type" required aria-describedby="f-type-err" data-icons="store,food,scissors,wrench,person,dots">
+                <option value="">Escolha uma opção</option>
+                <!--render:businessTypes-->
+              </select>
+              <p class="field-err" id="f-type-err"></p>
             </div>
-            <div class="acc-item">
-              <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-4" id="faq-4-btn">Consigo trazer minha planilha?<span class="acc-icon" aria-hidden="true"></span></button></h3>
-              <div class="acc-panel" id="faq-4" role="region" aria-labelledby="faq-4-btn"><div><p>Consegue. Envie o arquivo do Excel ou do Google Planilhas e os produtos e clientes entram sozinhos.</p></div></div>
-            </div>
-            <div class="acc-item">
-              <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-5" id="faq-5-btn">E se eu quiser cancelar?<span class="acc-icon" aria-hidden="true"></span></button></h3>
-              <div class="acc-panel" id="faq-5" role="region" aria-labelledby="faq-5-btn"><div><p>Cancela em dois toques, sem multa. Seus dados ficam disponíveis para baixar por 90 dias.</p></div></div>
-            </div>
-            <div class="acc-item">
-              <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-6" id="faq-6-btn">Meus dados ficam seguros?<span class="acc-icon" aria-hidden="true"></span></button></h3>
-              <div class="acc-panel" id="faq-6" role="region" aria-labelledby="faq-6-btn"><div><p>Ficam. Tudo é guardado com criptografia e cópia de segurança todo dia. Só você vê os números do seu negócio.</p></div></div>
-            </div>
+            <button class="btn btn-primary btn-lg btn-block submit-btn" type="submit" data-ripple><span class="spinner" aria-hidden="true"></span><span class="btn-text">{{copy.cta.submit}}</span></button>
+            <p class="form-fine">{{copy.cta.fine}}</p>
           </div>
-        </div>
-      </section>
-
-      <!-- 09 COMEÇAR -->
-      <section class="section final" id="comecar" aria-labelledby="final-titulo">
-        <div class="container grid-12 final-grid">
-          <div class="final-copy">
-            <p class="sec-label" data-reveal><span class="sec-num">09</span>Começar</p>
-            <h2 id="final-titulo" class="section-title final-title" data-reveal>Sua próxima venda já entra no caixa certo.</h2>
-            <p class="section-lead" data-reveal>Deixe seu WhatsApp. A gente manda o acesso e ajuda a cadastrar seus primeiros produtos.</p>
+          <div class="form-success" role="status" tabindex="-1">
+            <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+            <p class="success-title">Pronto, <span id="success-name"></span>!</p>
+            <p>Enviamos seu acesso para o WhatsApp <span id="success-phone" class="mono"></span>.</p>
+            <a class="link-cta wa-link" id="wa-link" href="{{waUrl}}" target="_blank" rel="noopener">Falar no WhatsApp agora <span aria-hidden="true">↗</span></a>
           </div>
-          <form class="lead-form frame" id="lead-form" novalidate data-reveal>
-            <div class="form-body">
-              <p class="frame-label mono">Teste grátis · {{trialDays}} dias</p>
-              <div class="field">
-                <label for="f-name">Seu nome</label>
-                <input id="f-name" name="name" type="text" autocomplete="name" required minlength="2" aria-describedby="f-name-err" />
-                <p class="field-err" id="f-name-err"></p>
-              </div>
-              <div class="field">
-                <label for="f-phone">WhatsApp</label>
-                <input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 91234-5678" required aria-describedby="f-phone-err" />
-                <p class="field-err" id="f-phone-err"></p>
-              </div>
-              <div class="field">
-                <label for="f-type">Tipo de negócio</label>
-                <select id="f-type" name="type" required aria-describedby="f-type-err">
-                  <option value="">Escolha uma opção</option>
-                  <option>Comércio ou loja</option>
-                  <option>Alimentação</option>
-                  <option>Beleza e estética</option>
-                  <option>Serviços e reparos</option>
-                  <option>Autônomo ou revenda</option>
-                  <option>Outro</option>
-                </select>
-                <p class="field-err" id="f-type-err"></p>
-              </div>
-              <button class="btn btn-primary btn-lg btn-block submit-btn" type="submit" data-ripple><span class="spinner" aria-hidden="true"></span><span class="btn-text">Quero testar grátis</span></button>
-              <p class="form-fine">Sem spam. Só mandamos o acesso e dicas de uso.</p>
-            </div>
-            <div class="form-success" role="status" tabindex="-1">
-              <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
-              <p class="success-title">Pronto, <span id="success-name"></span>!</p>
-              <p>Enviamos seu acesso para o WhatsApp <span id="success-phone" class="mono"></span>.</p>
-              <a class="btn btn-primary wa-link" id="wa-link" href="https://wa.me/" target="_blank" rel="noopener">Falar no WhatsApp agora <span aria-hidden="true">↗</span></a>
-            </div>
-          </form>
-        </div>
+        </form>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p class="footer-big" aria-hidden="true">{{name}}</p>
-        <div class="footer-grid">
-          <div>
-            <a href="#topo" class="brand"><span class="brand-logo">{{logo}}</span><span class="brand-name">{{name}}</span></a>
-            <p class="footer-tag">Gestão simples para quem faz o Brasil girar.</p>
-          </div>
-          <nav aria-label="Rodapé">
-            <ul>
-              <li><a href="#recursos">Recursos</a></li>
-              <li><a href="#precos">Preços</a></li>
-              <li><a href="#duvidas">Dúvidas</a></li>
-              <li><a href="mailto:{{email}}">{{email}}</a></li>
-            </ul>
-          </nav>
-          <p class="footer-copy mono">© {{year}} {{name}}. Todos os direitos reservados.</p>
+    <!-- 9. RODAPÉ -->
+    <footer class="site-footer" data-bg="deep">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <a href="#topo" class="brand"><span class="brand-logo">{{logo}}</span><span class="brand-name">{{name}}<sup>®</sup></span></a>
+          <p>{{copy.footer.text}}</p>
+          <!--render:cta-->
         </div>
+        <nav aria-label="Rodapé">
+          <p class="foot-label">Navegação</p>
+          <ul><!--render:nav--></ul>
+        </nav>
+        <div>
+          <p class="foot-label">Social</p>
+          <ul><!--render:social--></ul>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <p>© {{year}} {{name}}. Todos os direitos reservados.</p>
+        <ul class="foot-legal"><!--render:legal--><li><a href="mailto:{{email}}" data-roll>{{email}}</a></li></ul>
       </div>
     </footer>
 

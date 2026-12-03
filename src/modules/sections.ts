@@ -1,372 +1,341 @@
+/** Seções: desenhos, interações (valem sempre) e animações de scroll (só com movimento e tela larga). */
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { countUp, format, brl, rollText } from './format'
 import { site } from '../../site.config'
+import { cube, illos, radialCube } from './iso'
+import { scramble } from './chrome'
 
-/* ---------- Recursos: abas + seção fixa no scroll ---------- */
-export function initFeatures(motionOk: boolean, scrollTo: (t: HTMLElement | number) => void) {
-  const section = document.querySelector<HTMLElement>('.features')!
-  const tabs = [...section.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
-  const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')!)!)
-  const dots = [...section.querySelectorAll<HTMLElement>('.features-dots i')]
-  const bar = section.querySelector<HTMLElement>('.feature-progress span')
-  let current = 0
-  let pin: ScrollTrigger | null = null
+const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!
+const $$ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => [...root.querySelectorAll<T>(s)]
+type ScrollTo = (y: number) => void
 
-  const setActive = (i: number, focus = false) => {
-    if (i === current && !focus) return
-    const prev = current
-    current = i
-    tabs.forEach((t, k) => {
-      const on = k === i
-      t.setAttribute('aria-selected', String(on))
-      t.tabIndex = on ? 0 : -1
-      dots[k]?.classList.toggle('is-on', on)
-    })
-    if (bar && !pin) bar.style.transform = `scaleY(${(i + 1) / tabs.length})`
-    panels.forEach((p, k) => {
-      if (k !== i) {
-        gsap.killTweensOf(p)
-        gsap.set(p, { clearProps: 'opacity,visibility,transform' })
-      }
-      p.hidden = k !== i
-      p.classList.toggle('is-active', k === i)
-    })
-    if (focus) tabs[i].focus()
-    if (motionOk && prev !== i) {
-      const dir = i > prev ? 1 : -1
-      gsap.fromTo(panels[i], { opacity: 0, y: 40 * dir, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'power3.out' })
-    }
-  }
+/** Pins e scrubs só aqui: tela larga e movimento permitido. */
+export const PIN_QUERY = '(min-width: 761px) and (prefers-reduced-motion: no-preference)'
 
-  const goTo = (i: number, focus: boolean) => {
-    if (pin) {
-      // Com a seção fixa, a aba ativa é definida pela posição do scroll.
-      const pos = pin.start + ((i + 0.5) / tabs.length) * (pin.end - pin.start)
-      scrollTo(pos)
-      if (focus) tabs[i].focus()
-    }
-    setActive(i, focus)
-  }
-
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => goTo(i, false))
-    tab.addEventListener('keydown', (e) => {
-      const keys: Record<string, number> = {
-        ArrowDown: i + 1,
-        ArrowRight: i + 1,
-        ArrowUp: i - 1,
-        ArrowLeft: i - 1,
-        Home: 0,
-        End: tabs.length - 1,
-      }
-      if (!(e.key in keys)) return
-      e.preventDefault()
-      goTo((keys[e.key] + tabs.length) % tabs.length, true)
-    })
-  })
-  dots[0]?.classList.add('is-on')
-
-  const mm = gsap.matchMedia()
-  mm.add('(min-width: 960px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)', () => {
-    pin = ScrollTrigger.create({
-      trigger: section,
-      start: 'top top',
-      end: () => `+=${window.innerHeight * tabs.length * 0.6}`,
-      pin: true,
-      anticipatePin: 1,
-      onUpdate: (self) => {
-        // Indicador lateral acompanha o scroll de forma contínua.
-        if (bar) bar.style.transform = `scaleY(${Math.max(1 / tabs.length, self.progress)})`
-        setActive(Math.min(tabs.length - 1, Math.floor(self.progress * tabs.length)))
-      },
-    })
-    return () => {
-      pin = null
-    }
-  })
+const MODULES = site.copy.hub.modules
+const RADII = [300, 250, 320, 235, 300, 255, 315, 240]
+const hubPoint = (i: number) => {
+  const a = -Math.PI / 2 + (i / MODULES.length) * Math.PI * 2 + 0.25
+  const r = RADII[i % RADII.length]
+  return [Math.cos(a) * r, Math.sin(a) * r]
 }
 
-/* ---------- Carrossel arrastável ---------- */
-export function initCarousel(motionOk: boolean) {
-  const viewport = document.querySelector<HTMLElement>('.carousel-viewport')!
-  const track = viewport.querySelector<HTMLElement>('.carousel-track')!
-  const cards = [...track.children] as HTMLElement[]
-  const prevBtn = document.querySelector<HTMLButtonElement>('.carousel-nav [data-dir="-1"]')!
-  const nextBtn = document.querySelector<HTMLButtonElement>('.carousel-nav [data-dir="1"]')!
-  let x = 0
-  let index = 0
+/* ---------- Desenhos estáticos (sempre) ---------- */
+export function renderArt() {
+  $$('[data-illo]').forEach((el) => (el.innerHTML = illos[el.dataset.illo!]))
+  $$('[data-cube]').forEach((el) => {
+    const kind = el.dataset.cube
+    el.innerHTML = radialCube(kind === 'hub' ? { rays: 0, s: 60 } : kind === 'build' ? { rays: 0, s: 70 } : {})
+  })
 
-  const minX = () => Math.min(0, viewport.clientWidth - track.scrollWidth)
-  const xFor = (i: number) => Math.max(minX(), -cards[i].offsetLeft)
-  const lastIndex = () => {
-    const m = minX()
-    const i = cards.findIndex((c) => -c.offsetLeft <= m)
-    return i === -1 ? cards.length - 1 : i
+  // Hub
+  let hub = '<circle class="hub-ring" r="370"/><circle class="hub-ring" r="275" stroke-dasharray="2 6"/><circle class="hub-ring" r="160"/>'
+  MODULES.forEach((_, i) => {
+    const [x, y] = hubPoint(i)
+    hub += `<path class="hub-spoke" pathLength="1" d="M0 0L${x.toFixed(1)} ${y.toFixed(1)}"/><circle class="hub-pulse" data-i="${i}" r="3" cx="0" cy="0" opacity="0"/>`
+  })
+  $('.hub-svg').innerHTML = hub
+  $('.hub-labels').innerHTML = MODULES.map((m, i) => {
+    const [x, y] = hubPoint(i)
+    return `<li data-mod="${m[0]}" style="--i:${i};--x:${(50 + x / 8).toFixed(2)}%;--y:${(50 + y / 8).toFixed(2)}%">${m[1]}</li>`
+  }).join('')
+
+  // Construímos: uma cena por item (anéis e chips mudam; glow muda no CSS)
+  const chip = (x: number, y: number, t: string) => {
+    const w = t.length * 6.4 + 14
+    return `<g class="chip" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-9" width="${w}" height="18"/><text text-anchor="middle" y="3.5">${t}</text></g>`
   }
+  const scenes = [
+    [[-120, -95, 'Pix'], [120, -95, 'Dinheiro'], [-120, 95, 'Cartão'], [120, 95, 'Fiado']]
+      .map(([x, y, t]) => `<path class="il-line" d="M0 0L${x} ${y}"/><circle class="il-dot" cx="${x}" cy="${y}" r="2"/>${chip(+x, +y + (+y < 0 ? -16 : 16), t as string)}`)
+      .join('') + '<circle class="orbit" r="70"/>',
+    `<circle class="orbit" r="70"/><circle class="orbit" r="120" stroke-dasharray="2 5"/><path class="il-line" d="M-160 0H160"/>${chip(-150, -20, 'Venda')}${chip(150, -20, 'Recibo')}<circle class="il-glow traveler-3" cx="-150" cy="0" r="3.5"/>`,
+    `<circle class="orbit spin" r="105" stroke-dasharray="3 6"/><circle class="orbit" r="150"/><g class="spin">${cube(105, 6, 12)}</g>${chip(0, -170, 'backup diário')}${chip(0, 170, 'exportar tudo')}`,
+  ]
+  $('.build-svg').innerHTML =
+    '<path class="il-axis" d="M-200 0H200M0 -200V200"/>' + scenes.map((s, i) => `<g class="scene${i ? '' : ' is-on'}">${s}</g>`).join('')
 
-  const go = (i: number, duration = 0.7) => {
-    index = Math.max(0, Math.min(lastIndex(), i))
-    x = xFor(index)
-    gsap.to(track, { x, duration: motionOk ? duration : 0, ease: 'power3.out', overwrite: true })
-    prevBtn.disabled = index === 0
-    nextBtn.disabled = index >= lastIndex()
-    cards.forEach((c, k) => c.setAttribute('aria-hidden', String(k < index || c.offsetLeft + x > viewport.clientWidth)))
+  // Processo: barras do equalizador (semente fixa: mesmo desenho sempre)
+  const n = innerWidth < 760 ? 24 : 48
+  let seed = 7
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  $('.proc-bars').innerHTML = Array.from(
+    { length: n },
+    () => `<i style="--h:${(0.08 + rnd() ** 1.6 * 0.92).toFixed(3)};--d:${(1.4 + rnd() * 2).toFixed(2)}s;--dl:${(-rnd() * 3).toFixed(2)}s"></i>`,
+  ).join('')
+
+  $('.cta-rays').innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2 + 0.2
+    return `<path d="M${(Math.cos(a) * 120).toFixed(0)} ${(Math.sin(a) * 90).toFixed(0)}L${(Math.cos(a) * 620).toFixed(0)} ${(Math.sin(a) * 460).toFixed(0)}"/>`
+  }).join('')
+}
+
+/* ---------- Títulos: palavras com blur -> nítido ---------- */
+export function splitWords(el: HTMLElement) {
+  const walk = (node: Node) => {
+    ;[...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment()
+        child.textContent!.split(/(\s+)/).forEach((part) => {
+          if (!part) return
+          if (/^\s+$/.test(part)) return frag.append(' ')
+          const w = document.createElement('span')
+          w.className = 'w'
+          w.textContent = part
+          frag.append(w)
+        })
+        child.replaceWith(frag)
+      } else if (child.nodeType === Node.ELEMENT_NODE) walk(child)
+    })
   }
+  walk(el)
+  return $$('.w', el)
+}
 
-  prevBtn.addEventListener('click', () => go(index - 1))
-  nextBtn.addEventListener('click', () => go(index + 1))
-  viewport.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') go(index + 1)
-    else if (e.key === 'ArrowLeft') go(index - 1)
-    else return
-    e.preventDefault()
-  })
+export const blurIn = { opacity: 0, filter: 'blur(12px)', y: 10 }
+export const blurOut = { opacity: 1, filter: 'blur(0px)', y: 0 }
 
-  let startX = 0
-  let startPos = 0
-  let dragging = false
-  let moved = false
-  let velocity = 0
-  let lastX = 0
-  let lastT = 0
+/* ---------- Estado dos blocos interativos (sem depender de animação) ---------- */
+type Setter = (i: number) => void
+let setHub: Setter = () => {}
+let setBuild: Setter = () => {}
+let setStep: Setter = () => {}
 
-  viewport.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return
-    dragging = true
-    moved = false
-    startX = e.clientX
-    startPos = x
-    velocity = 0
-    lastX = e.clientX
-    lastT = performance.now()
-    gsap.killTweensOf(track)
-  })
-  window.addEventListener('pointermove', (e) => {
-    if (!dragging) return
-    const dx = e.clientX - startX
-    if (!moved && Math.abs(dx) > 6) {
-      moved = true
-      viewport.classList.add('is-dragging')
-      viewport.setPointerCapture?.(e.pointerId)
-    }
-    if (!moved) return
-    const now = performance.now()
-    // Velocidade em px/ms, suavizada para não depender de um único evento.
-    velocity = velocity * 0.6 + ((e.clientX - lastX) / Math.max(1, now - lastT)) * 0.4
-    lastX = e.clientX
-    lastT = now
-    let next = startPos + dx
-    const m = minX()
-    if (next > 0) next *= 0.35
-    if (next < m) next = m + (next - m) * 0.35
-    x = next
-    gsap.set(track, { x })
-  })
-  const end = () => {
-    if (!dragging) return
-    dragging = false
-    viewport.classList.remove('is-dragging')
-    if (!moved) return
-    // Inércia: projeta onde o trilho pararia com a velocidade do arraste e encaixa no card mais próximo.
-    if (performance.now() - lastT > 120) velocity = 0
-    const projected = x + velocity * (motionOk ? 320 : 0)
-    const dir = projected < startPos ? 1 : -1
-    let best = 0
-    let bestDist = Infinity
-    cards.forEach((_, k) => {
-      const d = Math.abs(xFor(k) - projected) - (Math.sign(startPos - xFor(k)) === dir ? 40 : 0)
-      if (d < bestDist) {
-        bestDist = d
-        best = k
+export function initInteractive(scrollTo: ScrollTo) {
+  const hubSt: { st: ScrollTrigger | null } = { st: null }
+
+  /* Hub: acordeão + destaque no diagrama. */
+  const items = $$('.hub-item')
+  const labels = $$('.hub-labels li')
+  const spokes = $$('.hub-spoke')
+  const zoom = $('.hub-zoom')
+  let hubActive = -1
+  setHub = (i) => {
+    if (i === hubActive) return
+    hubActive = i
+    items.forEach((el, k) => {
+      el.classList.toggle('is-active', k === i)
+      el.querySelector('.hub-btn')!.setAttribute('aria-expanded', String(k === i))
+      el.querySelector<HTMLElement>('.hub-panel')!.inert = k !== i // painel fechado fora da ordem de foco
+    })
+    const mods = items[i].dataset.mods!
+    const on = mods === 'all' ? MODULES.map((m) => m[0] as string) : mods.split(',')
+    let cx = 0
+    let cy = 0
+    MODULES.forEach((m, k) => {
+      const hit = on.includes(m[0])
+      labels[k].classList.toggle('is-on', hit && mods !== 'all')
+      labels[k].classList.toggle('is-off', !hit)
+      spokes[k].style.strokeOpacity = hit ? '0.85' : '0.12'
+      if (hit) {
+        const [x, y] = hubPoint(k)
+        cx += x / on.length
+        cy += y / on.length
       }
     })
-    go(best, 0.9 + Math.min(0.6, Math.abs(velocity) * 0.25))
+    // Zoom no módulo ativo: só transform.
+    const all = mods === 'all'
+    const f = zoom.offsetWidth / 800
+    gsap.to(zoom, { scale: all ? 1 : 1.2, x: all ? 0 : -cx * f * 0.45, y: all ? 0 : -cy * f * 0.45, duration: 1.2, ease: 'power3.inOut', overwrite: true })
   }
-  window.addEventListener('pointerup', end)
-  window.addEventListener('pointercancel', end)
-  viewport.addEventListener('click', (e) => moved && e.preventDefault(), true)
-  window.addEventListener('resize', () => go(index))
-  go(0)
-}
-
-/* ---------- Preços mensal/anual ---------- */
-export function initPricing(motionOk: boolean) {
-  const sw = document.getElementById('billing-switch') as HTMLButtonElement
-  const labels = [document.getElementById('billing-monthly')!, document.getElementById('billing-annual')!]
-  const amounts = [...document.querySelectorAll<HTMLElement>('.plan-price .amount')]
-  const billed = [...document.querySelectorAll<HTMLElement>('.plan-billed')]
-
-  const set = (annual: boolean) => {
-    sw.setAttribute('aria-checked', String(annual))
-    labels[0].classList.toggle('is-on', !annual)
-    labels[1].classList.toggle('is-on', annual)
-    amounts.forEach((el) => {
-      const to = parseFloat(annual ? el.dataset.annual! : el.dataset.monthly!)
-      el.dataset.current = String(to)
-      // Mesmo formato nos dois modos (29,00 / 23,20) para os dígitos rolarem no lugar.
-      rollText(el, to.toLocaleString('pt-BR', { minimumFractionDigits: 2 }), motionOk)
+  setHub(0)
+  items.forEach((el, i) => {
+    el.querySelector('.hub-btn')!.addEventListener('click', () => {
+      const st = hubSt.st
+      if (st) scrollTo(st.start + ((i + 0.5) / items.length) * (st.end - st.start))
+      else setHub(i)
     })
-    billed.forEach((el) => (el.textContent = annual ? el.dataset.annualText! : el.dataset.monthlyText!))
-  }
+    // Brilho do vidro segue o cursor.
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect()
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`)
+      el.style.setProperty('--my', `${e.clientY - r.top}px`)
+    })
+  })
 
-  sw.addEventListener('click', () => set(sw.getAttribute('aria-checked') !== 'true'))
-  labels[0].addEventListener('click', () => set(false))
-  labels[1].addEventListener('click', () => set(true))
-  set(false)
-  initPlanSimulator()
-}
-
-/** Recomenda o plano pelo volume de vendas e pessoas, e estima a economia vs. caderninho. */
-function initPlanSimulator() {
-  const sales = document.getElementById('s-sales') as HTMLInputElement
-  const salesOut = document.getElementById('s-sales-out')!
-  const usersOut = document.getElementById('s-users')!
-  const planEl = document.getElementById('sim-plan')!
-  const saveEl = document.getElementById('sim-save')!
-  const hoursEl = document.getElementById('sim-hours')!
-  const plans = [...document.querySelectorAll<HTMLElement>('.plan[data-plan]')]
-  const { minutesPerSale, timeSaved, hourValue } = site.simulator
-  let users = 1
-  let lastSave = 0
-
-  const update = () => {
-    const n = Number(sales.value)
-    sales.style.setProperty('--p', `${((n - Number(sales.min)) / (Number(sales.max) - Number(sales.min))) * 100}%`)
-    salesOut.textContent = n.toLocaleString('pt-BR')
-    usersOut.textContent = String(users)
-    const pick = plans.find((p) => n <= Number(p.dataset.sales) && users <= Number(p.dataset.users)) ?? plans[plans.length - 1]
-    plans.forEach((p) => p.classList.toggle('is-recommended', p === pick))
-    planEl.textContent = `Plano ${pick.dataset.name}`
-    const hours = (n * minutesPerSale * timeSaved) / 60
-    const save = hours * hourValue
-    countUp(saveEl, lastSave, save, 'brl0', 0.5)
-    lastSave = save
-    hoursEl.textContent = `(${Math.round(hours).toLocaleString('pt-BR')} h)`
-  }
-
-  sales.addEventListener('input', update)
-  document.querySelectorAll<HTMLButtonElement>('[data-users-step]').forEach((b) =>
-    b.addEventListener('click', () => {
-      users = Math.max(1, Math.min(5, users + Number(b.dataset.usersStep)))
-      update()
+  /* Spotlight dos cards de resultado. */
+  $$('[data-spot]').forEach((el) =>
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect()
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`)
+      el.style.setProperty('--my', `${e.clientY - r.top}px`)
     }),
   )
-  update()
-}
 
-/* ---------- Calculadora ---------- */
-export function initCalculator() {
-  const ids = ['c-sales', 'c-min', 'c-days', 'c-hour'] as const
-  const inputs = ids.map((id) => document.getElementById(id) as HTMLInputElement)
-  const outs = ids.map((id) => document.getElementById(`${id}-out`)!)
-  const hoursEl = document.getElementById('calc-hours')!
-  const moneyEl = document.getElementById('calc-money')!
-  const SAVED = 0.8
-  let last = { hours: 0, money: 0 }
-
-  const update = () => {
-    const [sales, min, days, hour] = inputs.map((i) => Number(i.value))
-    inputs.forEach((input, k) => {
-      const p = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100
-      input.style.setProperty('--p', `${p}%`)
-      outs[k].textContent = k === 3 ? format(Number(input.value), 'brl0') : input.value
-    })
-    const hours = (sales * min * days * SAVED) / 60
-    const money = hours * hour
-    countUp(hoursEl, last.hours, hours, 'int', 0.5)
-    countUp(moneyEl, last.money, money, 'brl0', 0.5)
-    last = { hours, money }
+  /* Processo: número rola, rótulo e texto trocam. */
+  const steps = $$('.pstep')
+  const track = $('.proc-num-track')
+  let stepNow = 0
+  setStep = (i) => {
+    if (i === stepNow) return
+    stepNow = i
+    steps.forEach((s, k) => s.classList.toggle('is-on', k === i))
+    gsap.to(track, { yPercent: (-100 / steps.length) * i, duration: 0.9, ease: 'power3.inOut', overwrite: true })
   }
 
-  inputs.forEach((i) => i.addEventListener('input', update))
-  update()
+  /* Construímos: item ativo em negrito, cena e glow trocam. */
+  const bItems = $$('.build-item')
+  const scenes = $$('.build-svg .scene')
+  const art = $('.build-art')
+  setBuild = (i) => {
+    bItems.forEach((el, k) => el.classList.toggle('is-on', k === i))
+    scenes.forEach((el, k) => el.classList.toggle('is-on', k === i))
+    art.dataset.on = String(i)
+  }
+  // Sem pin (mobile / movimento reduzido): o item no meio da tela fica ativo.
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.isIntersecting && !matchMedia(PIN_QUERY).matches && setBuild(+(e.target as HTMLElement).dataset.i!)),
+    { rootMargin: '-45% 0px -45% 0px' },
+  )
+  bItems.forEach((el) => io.observe(el))
+
+  return hubSt
 }
 
-/* ---------- FAQ ---------- */
-export function initFaq() {
-  document.querySelectorAll<HTMLElement>('.acc-item').forEach((item) => {
-    const btn = item.querySelector<HTMLButtonElement>('.acc-btn')!
-    const panel = item.querySelector<HTMLElement>('.acc-panel')!
-    panel.inert = true
-    btn.addEventListener('click', () => {
-      const open = btn.getAttribute('aria-expanded') !== 'true'
-      btn.setAttribute('aria-expanded', String(open))
-      item.classList.toggle('is-open', open)
-      panel.inert = !open
-    })
-    panel.addEventListener('transitionend', (e) => {
-      if (e.propertyName === 'grid-template-rows') ScrollTrigger.refresh()
-    })
+/* ---------- Animações (só com movimento) ---------- */
+export function initSections(hubSt: { st: ScrollTrigger | null }) {
+  const mm = gsap.matchMedia()
+
+  /* Névoa anda devagar com a página. */
+  const page = { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 1.5 }
+  gsap.to('.fog-1', { x: '40vw', y: '-30vh', ease: 'none', scrollTrigger: page })
+  gsap.to('.fog-2', { x: '-50vw', y: '40vh', ease: 'none', scrollTrigger: { ...page } })
+  gsap.to('.fog-3', { x: '-20vw', y: '-50vh', ease: 'none', scrollTrigger: { ...page } })
+
+  /* Títulos de seção. */
+  $$('[data-words]').forEach((el) => {
+    gsap.fromTo(splitWords(el), blurIn, { ...blurOut, duration: 1.2, stagger: 0.06, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 82%', once: true } })
   })
-}
-
-/* ---------- Formulário final ---------- */
-export function initLeadForm() {
-  const form = document.getElementById('lead-form') as HTMLFormElement
-  const name = form.querySelector<HTMLInputElement>('#f-name')!
-  const phone = form.querySelector<HTMLInputElement>('#f-phone')!
-  const type = form.querySelector<HTMLSelectElement>('#f-type')!
-  let submitted = false
-
-  phone.addEventListener('input', () => {
-    const d = phone.value.replace(/\D/g, '').slice(0, 11)
-    let v = d
-    if (d.length > 2) v = `(${d.slice(0, 2)}) ${d.slice(2)}`
-    if (d.length > 6) v = `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`
-    phone.value = v
+  $$('[data-reveal]').forEach((el) => {
+    gsap.fromTo(el, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } })
   })
 
-  const rules: [HTMLInputElement | HTMLSelectElement, () => string][] = [
-    [name, () => (name.value.trim().length < 2 ? 'Digite seu nome.' : '')],
-    [
-      phone,
-      () => {
-        const n = phone.value.replace(/\D/g, '').length
-        return n < 10 || n > 11 ? 'Digite um WhatsApp com DDD, como (11) 91234-5678.' : ''
+  /* Lacuna: card atual sobe e escurece enquanto o próximo entra por cima (só desktop). */
+  const cards = $$('.pcard')
+  cards.forEach((card) => {
+    gsap.from(card.querySelectorAll('.pcard-copy > *'), { opacity: 0, y: 16, filter: 'blur(6px)', duration: 0.9, stagger: 0.06, ease: 'power3.out', scrollTrigger: { trigger: card, start: 'top 75%', once: true } })
+    gsap.from(card.querySelectorAll('.iso, .nosync-dot, .field-tag'), { opacity: 0, y: 14, duration: 0.8, stagger: 0.08, ease: 'back.out(2)', scrollTrigger: { trigger: card, start: 'top 70%', once: true } })
+    gsap.to(card.querySelectorAll('.nosync-halo'), { scale: 1.8, opacity: 0, transformOrigin: '50% 50%', duration: 1.4, repeat: -1, ease: 'power1.out' })
+  })
+  mm.add(PIN_QUERY, () => {
+    cards.forEach((card, i) => {
+      if (!i) return
+      gsap.to(cards[i - 1], {
+        scale: 0.93,
+        yPercent: -6,
+        '--dim': 0.65,
+        ease: 'none',
+        scrollTrigger: { trigger: card, start: 'top bottom', end: () => `top ${parseFloat(getComputedStyle(card).top) || 0}px`, scrub: true, invalidateOnRefresh: true },
+      })
+    })
+  })
+  $$('.traveler-2').forEach((dot) => gsap.to(dot, { attr: { cy: '+=110' }, duration: 2.4, repeat: -1, yoyo: true, ease: 'sine.inOut' }))
+
+  /* Hub: linhas se desenham, rótulos acendem, pulsos viajam; pin no desktop. */
+  const spokes = $$('.hub-spoke')
+  const items = $$('.hub-item')
+  gsap.fromTo(spokes, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.4, stagger: 0.08, ease: 'power2.inOut', scrollTrigger: { trigger: '.hub', start: 'top 60%', once: true } })
+  ScrollTrigger.create({ trigger: '.hub', start: 'top 60%', once: true, onEnter: () => $('.hub').classList.add('is-in') })
+  $$('.hub-pulse').forEach((dot) => {
+    const [x, y] = hubPoint(+dot.dataset.i!)
+    const out = +dot.dataset.i! % 2 === 0
+    gsap
+      .timeline({ repeat: -1, delay: Math.random() * 2, repeatDelay: 0.6 + Math.random() * 1.6 })
+      .set(dot, { attr: { cx: out ? 0 : x, cy: out ? 0 : y }, opacity: 0 })
+      .to(dot, { opacity: 1, duration: 0.2 })
+      .to(dot, { attr: { cx: out ? x : 0, cy: out ? y : 0 }, duration: 1.6, ease: 'power1.inOut' }, 0)
+      .to(dot, { opacity: 0, duration: 0.3 }, 1.3)
+  })
+  mm.add(PIN_QUERY, () => {
+    hubSt.st = ScrollTrigger.create({
+      trigger: '.hub-pin',
+      pin: true,
+      start: 'top top',
+      end: () => `+=${innerHeight * 3.5}`,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => setHub(Math.min(items.length - 1, Math.floor(self.progress * items.length))),
+    })
+    return () => (hubSt.st = null)
+  })
+
+  /* Resultado: cards entram em sequência. */
+  gsap.fromTo('.ben', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1, stagger: 0.12, ease: 'power3.out', clearProps: 'transform', scrollTrigger: { trigger: '.bens', start: 'top 85%', once: true } })
+
+  /* Processo: pin, número rola, ponto branco percorre as barras. */
+  const steps = $$('.pstep')
+  const bars = $$('.proc-bars i')
+  mm.add(PIN_QUERY, () => {
+    const dot = $('.proc-dot')
+    const floor = $('.proc-floor')
+    let lit = -1
+    ScrollTrigger.create({
+      trigger: '.proc-pin',
+      pin: true,
+      start: 'top top',
+      end: () => `+=${innerHeight * 3}`,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        setStep(Math.min(steps.length - 1, Math.floor(self.progress * steps.length)))
+        gsap.set(dot, { x: self.progress * floor.offsetWidth })
+        const n = Math.round(self.progress * bars.length)
+        if (n === lit) return
+        lit = n
+        bars.forEach((b, i) => b.classList.toggle('lit', i < n))
       },
-    ],
-    [type, () => (!type.value ? 'Escolha o tipo do seu negócio.' : '')],
-  ]
-
-  const check = (el: HTMLInputElement | HTMLSelectElement, rule: () => string) => {
-    const msg = rule()
-    el.setAttribute('aria-invalid', String(!!msg))
-    document.getElementById(`${el.id}-err`)!.textContent = msg
-    return !msg
-  }
-
-  rules.forEach(([el, rule]) => {
-    el.addEventListener(el instanceof HTMLSelectElement ? 'change' : 'input', () => submitted && check(el, rule))
-    el.addEventListener('blur', () => submitted && check(el, rule))
+    })
+    gsap.from('.proc-floor', { opacity: 0, yPercent: 30, duration: 1.4, ease: 'power3.out', scrollTrigger: { trigger: '.process', start: 'top 70%', once: true } })
   })
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault()
-    submitted = true
-    const invalid = rules.filter(([el, rule]) => !check(el, rule))
-    if (invalid.length) {
-      invalid[0][0].focus()
-      return
-    }
-    const btn = form.querySelector<HTMLButtonElement>('.submit-btn')!
-    btn.classList.add('is-loading')
-    btn.querySelector('.btn-text')!.textContent = 'Enviando…'
-    form.classList.add('is-loading')
-    form.setAttribute('aria-busy', 'true')
-    // Simula o envio. Troque por um fetch para a sua API.
-    window.setTimeout(() => {
-      form.classList.remove('is-loading')
-      form.classList.add('is-done')
-      form.removeAttribute('aria-busy')
-      document.getElementById('success-name')!.textContent = name.value.trim().split(' ')[0]
-      document.getElementById('success-phone')!.textContent = phone.value
-      const msg = `Oi! Sou ${name.value.trim()} e quero começar meu teste do ${site.name}.`
-      ;(document.getElementById('wa-link') as HTMLAnchorElement).href =
-        `https://wa.me/55${site.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`
-      form.querySelector<HTMLElement>('.form-success')!.focus()
-    }, 1400)
+  /* Construímos: pin com troca de item. */
+  const bItems = $$('.build-item')
+  gsap.to('.build-svg .spin', { rotation: 360, svgOrigin: '0 0', duration: 14, repeat: -1, ease: 'none' })
+  gsap.to('.traveler-3', { attr: { cx: 150 }, duration: 2.2, repeat: -1, ease: 'power2.inOut', yoyo: true })
+  mm.add(PIN_QUERY, () => {
+    ScrollTrigger.create({
+      trigger: '.build-pin',
+      pin: true,
+      start: 'top top',
+      end: () => `+=${innerHeight * 2.4}`,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => setBuild(Math.min(bItems.length - 1, Math.floor(self.progress * bItems.length))),
+    })
   })
+  gsap.from('.build-card', { opacity: 0, y: 60, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: '.build-pin', start: 'top 80%', once: true } })
+
+  /* CTA: raios abrem com o scroll e o título faz decode ao entrar. */
+  gsap.fromTo('.cta-rays', { scale: 0.6, opacity: 0 }, { scale: 1.1, opacity: 1, ease: 'none', scrollTrigger: { trigger: '.cta', start: 'top bottom', end: 'bottom top', scrub: true } })
+  const ctaTitle = $('.cta-scramble')
+  const ctaText = ctaTitle.textContent!.trim()
+  ScrollTrigger.create({
+    trigger: ctaTitle,
+    start: 'top 80%',
+    once: true,
+    onEnter: () => {
+      gsap.fromTo(ctaTitle, { opacity: 0 }, { opacity: 1, duration: 0.6 })
+      scramble(ctaTitle, ctaText, 2.2)
+    },
+  })
+
+  /* Fundo: camadas com gradiente fazem crossfade (só opacity) entre seções. */
+  const layers = { dark: $('.bg-dark'), mid: $('.bg-mid'), deep: $('.bg-deep') }
+  const blocks = $$('[data-bg]')
+  gsap.set(Object.values(layers), { opacity: 0 })
+  gsap.set(layers[blocks[0].dataset.bg as keyof typeof layers], { opacity: 1 })
+  blocks.forEach((el, i) => {
+    if (!i) return
+    const from = layers[blocks[i - 1].dataset.bg as keyof typeof layers]
+    const to = layers[el.dataset.bg as keyof typeof layers]
+    if (from === to) return
+    gsap
+      .timeline({ scrollTrigger: { trigger: el, start: 'top 85%', end: 'top 15%', scrub: true } })
+      .fromTo(to, { opacity: 0 }, { opacity: 1, ease: 'none', immediateRender: false }, 0)
+      .fromTo(from, { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false }, 0)
+  })
+
+  // Pins mudam as posições: ordena os triggers pela posição real antes do refresh.
+  ScrollTrigger.sort()
+  ScrollTrigger.refresh()
 }
-
-export { brl }

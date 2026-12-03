@@ -1,63 +1,69 @@
 /*
  * TOKENS DE COR: única fonte de cor do projeto. Só tema escuro.
- * Origem: paleta-verde.jpg e verde-premium.jpg ("Forest & Mint", Dark Theme).
- * Nenhum outro arquivo CSS usa hex: só var(--...) e color-mix() a partir destes tokens.
+ * Paleta "Indigo + Coral" (paleta-roxo.jpeg). Nenhum outro CSS usa hex: só var(--...) e color-mix().
+ * O TS (hero WebGL) lê estes tokens via getComputedStyle.
  *
- * Contraste (WCAG AA) conferido:
- *  texto #F3F8F5 / fundo #101B18 ............... 16.4:1
- *  texto-2 #A7B8AF / fundo #101B18 ............. 8.5:1
- *  texto-2 #A7B8AF / surface-2 #213B32 ......... 5.8:1
- *  botão #101B18 / primary #42A887 ............. 6.0:1
- *  botão hover #101B18 / #60BE9D ............... 7.8:1
- *  secundária #8DD8BB / fundo #101B18 .......... 10.6:1
- *  alerta #FF8A7A / fundo #101B18 .............. 8.1:1
- *  recibo #153D32 / papel #F5F6F2 .............. 11.1:1
+ * Regras de uso:
+ *  - Texto principal --lav-light; secundário --lav-soft; eyebrows, números e ícones --lav-deco.
+ *  - --indigo é para superfícies, bordas, blobs e glow. NUNCA texto em --indigo sobre fundo escuro.
+ *  - Coral (--cta) é escasso: botão primário, estado ativo/selecionado, número-chave, barra de hoje,
+ *    ponto luminoso do hero. Texto sobre coral usa --on-cta.
+ *  - --success / --error só como cor funcional (sucesso/erro, estoque ok/baixo).
+ *
+ * Contraste (WCAG AA): ver a tabela no README; conferido por script.
+ *  título "dim" (--lav-soft a 55%) só em texto >= 24px (3:1 grande)
  */
 
 :root {
   color-scheme: dark;
 
-  /* Paleta bruta (das imagens) */
-  --night: #101b18;
-  --night-surface: #192923;
-  --night-surface-2: #213b32;
-  --mint-green: #42a887;
-  --mint-hover: #60be9d;
-  --mint-light: #8dd8bb;
-  --night-soft: #294f41;
-  --night-text: #f3f8f5;
-  --night-text-2: #a7b8af;
-  --night-border: #30453a;
-  --forest: #153d32;
-  --paper: #f5f6f2;
-  --stone: #c9c1b6;
-  --success-dark: #55c99a;
-  /* Funcional: alerta para "sem sincronia" e erros (fora da paleta, pedido explícito). */
-  --coral: #ff8a7a;
+  /* Paleta */
+  --bg: #0a0b1e;
+  --bg-2: #0e1026;
+  --bg-mid: #14173a; /* meio do degradê das seções de respiro */
+  --surface: #12142e;
+  --surface-2: #1b1e43;
+  --indigo-deep: #23274f;
+  --indigo-dim: #2b2f5d;
+  --indigo: #363b6c;
+  --border: #2a2e5c;
+  --lav-deco: #a8a3e3;
+  --lav-mid: #b8b4ea;
+  --lav-soft: #c6c9e7;
+  --lav-light: #eaedfe;
+  --cta: #ff8a4c;
+  --cta-hover: #ff9d68;
+  --on-cta: #0a0b1e;
+  --success: #4ade9a;
+  --error: #ff5d73;
 
   /* Semânticos */
-  --bg: var(--night);
-  --surface: var(--night-surface);
-  --surface-2: var(--night-surface-2);
-  --text: var(--night-text);
-  --text-2: var(--night-text-2);
-  --border: var(--night-border);
-  --primary: var(--mint-green);
-  --primary-hover: var(--mint-hover);
-  --on-primary: var(--night);
-  --accent: var(--mint-green);
-  --accent-text: var(--mint-light);
-  --accent-soft: var(--night-soft);
-  --chart: var(--mint-green);
-  --chart-muted: var(--night-soft);
-  --success: var(--success-dark);
-  --alert: var(--coral);
-  --receipt-paper: var(--paper);
-  --receipt-ink: var(--forest);
-  --receipt-edge: var(--stone);
-  --glow-a: var(--mint-green);
-  --glow-b: var(--forest);
-  --logo-mark: var(--night);
-  --focus: var(--mint-light);
-  --shadow: var(--night);
+  --text: var(--lav-light);
+  --text-2: var(--lav-soft);
+  --text-dim: color-mix(in srgb, var(--lav-soft) 55%, transparent);
+  --line: color-mix(in srgb, var(--border) 45%, transparent);
+  --line-strong: color-mix(in srgb, var(--border) 100%, transparent);
+  --accent: var(--lav-deco);
+  --accent-2: var(--lav-mid);
+  --accent-3: var(--lav-deco);
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-border: var(--border);
+  --focus: var(--lav-deco);
+  --focus-glow: color-mix(in srgb, var(--lav-deco) 25%, transparent);
+}
+
+/* Aliases usados pelos demos herdados (simulador, preços, calculadora, formulário). */
+:root {
+  --surface-raised: var(--surface-2);
+  --primary: var(--cta);
+  --primary-hover: var(--cta-hover);
+  --accent-text: var(--lav-deco);
+  --accent-soft: var(--indigo);
+  --chart: var(--lav-deco);
+  --chart-muted: var(--indigo);
+  --shadow: var(--bg);
+  --receipt-paper: var(--lav-light);
+  --receipt-ink: var(--bg);
+  --receipt-edge: var(--lav-soft);
+  --logo-mark: var(--bg);
 }

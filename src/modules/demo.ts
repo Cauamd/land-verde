@@ -57,7 +57,7 @@ export function initDemo(motionOk: boolean) {
     stockList.innerHTML = products
       .map(
         (p) => `<li data-id="${p.id}"${p.id === flashId ? ' class="is-flash"' : ''}>
-          <span>${p.name}${p.stock <= LOW ? '<span class="tag">Repor</span>' : ''}</span>
+          <span>${p.name}${p.stock <= LOW ? '<span class="stock-tag">Repor</span>' : ''}</span>
           <b class="mono">${p.stock} un.</b>
           <span class="meter" aria-hidden="true"><i style="--w:${p.stock / p.max}"></i></span>
         </li>`,
