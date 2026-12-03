@@ -1,0 +1,22 @@
+{
+  // Abre o servidor de desenvolvimento (npm run dev) no terminal do VS Code ao abrir a pasta.
+  // Na primeira vez o VS Code pergunta se pode rodar tarefas automáticas: escolha "Permitir".
+  // Para rodar à mão: Ctrl+Shift+B.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "runOptions": { "runOn": "folderOpen" },
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": { "regexp": "^x^" },
+        "background": { "activelyMatching": true, "beginsPattern": "VITE", "endsPattern": "Local:" }
+      }
+    }
+  ]
+}

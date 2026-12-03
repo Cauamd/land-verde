@@ -1,0 +1,63 @@
+/*
+ * TOKENS DE COR: única fonte de cor do projeto. Só tema escuro.
+ * Origem: paleta-verde.jpg e verde-premium.jpg ("Forest & Mint", Dark Theme).
+ * Nenhum outro arquivo CSS usa hex: só var(--...) e color-mix() a partir destes tokens.
+ *
+ * Contraste (WCAG AA) conferido:
+ *  texto #F3F8F5 / fundo #101B18 ............... 16.4:1
+ *  texto-2 #A7B8AF / fundo #101B18 ............. 8.5:1
+ *  texto-2 #A7B8AF / surface-2 #213B32 ......... 5.8:1
+ *  botão #101B18 / primary #42A887 ............. 6.0:1
+ *  botão hover #101B18 / #60BE9D ............... 7.8:1
+ *  secundária #8DD8BB / fundo #101B18 .......... 10.6:1
+ *  alerta #FF8A7A / fundo #101B18 .............. 8.1:1
+ *  recibo #153D32 / papel #F5F6F2 .............. 11.1:1
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Paleta bruta (das imagens) */
+  --night: #101b18;
+  --night-surface: #192923;
+  --night-surface-2: #213b32;
+  --mint-green: #42a887;
+  --mint-hover: #60be9d;
+  --mint-light: #8dd8bb;
+  --night-soft: #294f41;
+  --night-text: #f3f8f5;
+  --night-text-2: #a7b8af;
+  --night-border: #30453a;
+  --forest: #153d32;
+  --paper: #f5f6f2;
+  --stone: #c9c1b6;
+  --success-dark: #55c99a;
+  /* Funcional: alerta para "sem sincronia" e erros (fora da paleta, pedido explícito). */
+  --coral: #ff8a7a;
+
+  /* Semânticos */
+  --bg: var(--night);
+  --surface: var(--night-surface);
+  --surface-2: var(--night-surface-2);
+  --text: var(--night-text);
+  --text-2: var(--night-text-2);
+  --border: var(--night-border);
+  --primary: var(--mint-green);
+  --primary-hover: var(--mint-hover);
+  --on-primary: var(--night);
+  --accent: var(--mint-green);
+  --accent-text: var(--mint-light);
+  --accent-soft: var(--night-soft);
+  --chart: var(--mint-green);
+  --chart-muted: var(--night-soft);
+  --success: var(--success-dark);
+  --alert: var(--coral);
+  --receipt-paper: var(--paper);
+  --receipt-ink: var(--forest);
+  --receipt-edge: var(--stone);
+  --glow-a: var(--mint-green);
+  --glow-b: var(--forest);
+  --logo-mark: var(--night);
+  --focus: var(--mint-light);
+  --shadow: var(--night);
+}
