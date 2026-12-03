@@ -1,13 +1,15 @@
 /*
  * TOKENS DE COR: única fonte de cor do projeto. Só tema escuro.
- * Paleta "Indigo + Coral" (paleta-roxo.jpeg). Nenhum outro CSS usa hex: só var(--...) e color-mix().
+ * Paleta "Forest & Mint" (paleta-verde.jpg, tema escuro de verde-premium.jpg).
+ * Os nomes --indigo* / --lav-* vêm da paleta anterior e foram mantidos para não mexer no TS/CSS.
+ * Nenhum outro CSS usa hex: só var(--...) e color-mix().
  * O TS (hero WebGL) lê estes tokens via getComputedStyle.
  *
  * Regras de uso:
  *  - Texto principal --lav-light; secundário --lav-soft; eyebrows, números e ícones --lav-deco.
  *  - --indigo é para superfícies, bordas, blobs e glow. NUNCA texto em --indigo sobre fundo escuro.
- *  - Coral (--cta) é escasso: botão primário, estado ativo/selecionado, número-chave, barra de hoje,
- *    ponto luminoso do hero. Texto sobre coral usa --on-cta.
+ *  - Verde menta (--cta) é escasso: botão primário, estado ativo/selecionado, número-chave, barra de hoje,
+ *    ponto luminoso do hero. Texto sobre --cta usa --on-cta.
  *  - --success / --error só como cor funcional (sucesso/erro, estoque ok/baixo).
  *
  * Contraste (WCAG AA): ver a tabela no README; conferido por script.
@@ -18,23 +20,23 @@
   color-scheme: dark;
 
   /* Paleta */
-  --bg: #0a0b1e;
-  --bg-2: #0e1026;
-  --bg-mid: #14173a; /* meio do degradê das seções de respiro */
-  --surface: #12142e;
-  --surface-2: #1b1e43;
-  --indigo-deep: #23274f;
-  --indigo-dim: #2b2f5d;
-  --indigo: #363b6c;
-  --border: #2a2e5c;
-  --lav-deco: #a8a3e3;
-  --lav-mid: #b8b4ea;
-  --lav-soft: #c6c9e7;
-  --lav-light: #eaedfe;
-  --cta: #ff8a4c;
-  --cta-hover: #ff9d68;
-  --on-cta: #0a0b1e;
-  --success: #4ade9a;
+  --bg: #101b18;
+  --bg-2: #13211d;
+  --bg-mid: #16302a; /* meio do degradê das seções de respiro */
+  --surface: #192923;
+  --surface-2: #213b32;
+  --indigo-deep: #1d342c;
+  --indigo-dim: #1c332b;
+  --indigo: #2a5a45;
+  --border: #30453a;
+  --lav-deco: #8dd8bb;
+  --lav-mid: #bce8d8;
+  --lav-soft: #a7b8af;
+  --lav-light: #f3f8f5;
+  --cta: #42a887;
+  --cta-hover: #60be9d;
+  --on-cta: #101b18;
+  --success: #55c99a;
   --error: #ff5d73;
 
   /* Semânticos */

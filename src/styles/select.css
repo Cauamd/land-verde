@@ -182,7 +182,7 @@
 .cs-opt[aria-selected='true'] {
   color: var(--cta);
 }
-/* Selecionada + ativa: índigo mais escuro mantém o coral acima de 4.5:1 */
+/* Selecionada + ativa: fundo mais escuro mantém o --cta acima de 4.5:1 */
 .cs-opt.is-active[aria-selected='true'] {
   background: var(--indigo-dim);
 }

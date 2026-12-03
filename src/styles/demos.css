@@ -914,7 +914,7 @@
 
 /* ---------- Estilo novo: moldura com colchetes, campos, layout ---------- */
 .wide {
-  width: min(1200px, calc(100vw - 2 * var(--pad)));
+  width: var(--col-w);
   margin-inline: auto;
 }
 .demo {

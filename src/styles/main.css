@@ -5,7 +5,12 @@
   --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --pad: clamp(16px, 2vw, 28px);
-  --col-w: 52vw; /* coluna entre as guias de 24% e 76% */
+  /* Container único: texto, cards e linhas da grade usam o mesmo eixo.
+     --container-x só vale em elementos cujo bloco de referência tem a largura da página (seções, header, rodapé). */
+  --gutter: clamp(20px, 4vw, 64px);
+  --container-max: 1280px;
+  --container-x: max(var(--gutter), calc((100% - var(--container-max)) / 2));
+  --col-w: calc(100% - 2 * var(--container-x));
   --header-h: 72px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
@@ -123,11 +128,19 @@ svg {
   background: linear-gradient(180deg, var(--bg) 0%, var(--bg-mid) 55%, color-mix(in srgb, var(--indigo) 30%, var(--bg)) 100%);
   opacity: 0;
 }
-/* Sem movimento: cada seção leva o próprio gradiente */
-html:not(.motion-ok) [data-bg='mid'] {
+/* Sem movimento: cada seção leva o próprio gradiente, numa camada abaixo do canvas de partículas (-2).
+   O footer fica de fora: ele isola o empilhamento e já tem o próprio gradiente. */
+html:not(.motion-ok) :is([data-bg='mid'], [data-bg='deep']):not(.site-footer)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+html:not(.motion-ok) [data-bg='mid']::before {
   background: linear-gradient(180deg, var(--bg-2), var(--indigo-deep));
 }
-html:not(.motion-ok) [data-bg='deep'] {
+html:not(.motion-ok) [data-bg='deep']:not(.site-footer)::before {
   background: linear-gradient(180deg, var(--bg), var(--bg-mid) 55%, color-mix(in srgb, var(--indigo) 30%, var(--bg)));
 }
 .fog {
@@ -181,32 +194,18 @@ html:not(.motion-ok) [data-bg='deep'] {
   background: radial-gradient(closest-side, var(--indigo), transparent);
 }
 
-.grid-lines {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.grid-lines i {
+/* Grade só em zonas vazias: data-grid="edges" desenha as bordas do container numa faixa (--grid-top, --grid-band).
+   Sem o atributo (padrão) a seção não tem grade. Nunca atrás de conteúdo. */
+[data-grid='edges']::after {
+  content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--line);
-}
-.grid-lines i:nth-child(1) {
-  left: 24%;
-}
-.grid-lines i:nth-child(2) {
-  left: 76%;
-}
-.grid-lines i:nth-child(3) {
-  left: var(--pad);
-  opacity: 0.5;
-}
-.grid-lines i:nth-child(4) {
-  right: var(--pad);
-  opacity: 0.5;
+  z-index: 1;
+  top: var(--grid-top, 0px);
+  left: var(--container-x);
+  right: var(--container-x);
+  height: var(--grid-band, 10vh);
+  border-inline: 1px solid var(--border);
+  pointer-events: none;
 }
 
 .grain {
@@ -284,34 +283,12 @@ html:not(.motion-ok) [data-bg='deep'] {
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 40%, var(--indigo) 100%);
-}
-.pre-axis {
-  position: absolute;
-  background: var(--line-strong);
-}
-.pre-axis-x {
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-}
-.pre-axis-y {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-}
-.pre-cube {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 420px;
-  height: 420px;
-  translate: -50% -50%;
+  /* Transparente: a nuvem de partículas do hero aparece por baixo */
+  pointer-events: none;
 }
 .pre-count {
   position: absolute;
+  margin: 0;
   left: var(--pad);
   bottom: var(--pad);
   font-size: clamp(36px, 3.8vw, 54px);
@@ -320,13 +297,35 @@ html:not(.motion-ok) [data-bg='deep'] {
   letter-spacing: -0.04em;
 }
 
+.pre-skip {
+  position: absolute;
+  right: var(--pad);
+  bottom: var(--pad);
+  pointer-events: auto;
+  padding: 8px 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.pre-skip:hover,
+.pre-skip:focus-visible {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
 /* ---------- Header ---------- */
 .site-header {
   position: fixed;
   inset: 0 0 auto;
   z-index: 100;
   height: var(--header-h);
-  padding: 0 var(--pad);
+  padding: 0 var(--container-x);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -475,7 +474,7 @@ a:focus-visible .roll > span {
 }
 .block {
   position: relative;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 .tag {
   display: inline-block;
@@ -486,6 +485,7 @@ a:focus-visible .roll > span {
   color: var(--lav-deco);
 }
 .title-2 {
+  max-width: 24ch;
   font-size: clamp(36px, 3.9vw, 58px);
   font-weight: 350;
   line-height: 1;
@@ -556,32 +556,23 @@ html {
     radial-gradient(40% 30% at 61.8% 45%, color-mix(in srgb, var(--indigo) 35%, transparent), transparent 70%);
   pointer-events: none;
 }
-/* Bloom leve: cópia em 1/4 da resolução, borrada e somada por cima */
-.hero-bloom {
-  position: absolute;
+/* Partículas do site inteiro: um canvas fixo entre o fundo (-3) e o conteúdo; não recebe ponteiro (o JS lê o window). */
+.particles {
+  position: fixed;
   inset: 0;
+  z-index: -2;
   width: 100%;
   height: 100%;
-  filter: blur(14px);
-  mix-blend-mode: screen;
-  opacity: 0;
   pointer-events: none;
-  transition: opacity 1.8s ease;
-}
-.hero.gl-ready .hero-bloom {
-  opacity: 0.55;
-}
-.hero-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   opacity: 0;
   transition: opacity 1.8s ease;
 }
-/* O campo entra com fade quando o primeiro quadro WebGL está pronto */
-.hero.gl-ready .hero-canvas {
+.particles-ready .particles {
   opacity: 1;
+}
+/* No preloader a nuvem precisa aparecer logo */
+.motion-ok .particles {
+  transition-duration: 0.6s;
 }
 .hero-shade {
   position: absolute;
@@ -593,40 +584,13 @@ html {
     linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent) 0%, transparent 28%, transparent 60%, color-mix(in srgb, var(--bg) 65%, transparent) 100%);
   pointer-events: none;
 }
-.hero-cube {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.hero-cube [data-cube] {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 420px;
-  height: 420px;
-  translate: -50% -50%;
-}
-.hero-axis {
-  position: absolute;
-  background: var(--line-strong);
-}
-.hero-axis-x {
-  left: 0;
-  right: 0;
-  top: var(--cy, 50%);
-  height: 1px;
-  opacity: 0.6;
-}
-.hero-axis-y {
-  top: 0;
-  bottom: 0;
-  left: var(--cx, 50%);
-  width: 1px;
-  opacity: 0.6;
+.hero {
+  --grid-top: var(--header-h);
+  --grid-band: 12vh;
 }
 .hero-copy {
   position: absolute;
-  left: var(--pad);
+  left: var(--container-x);
   bottom: calc(var(--pad) + 8px);
   width: min(640px, 46vw);
 }
@@ -662,7 +626,7 @@ html {
 }
 .hero-contact {
   position: absolute;
-  right: var(--pad);
+  right: var(--container-x);
   bottom: calc(var(--pad) + 8px);
   display: grid;
   justify-items: end;
@@ -677,7 +641,7 @@ html {
 }
 .gap-head {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   gap: 28px;
   margin-bottom: 18vh;
 }
@@ -882,33 +846,44 @@ html {
 }
 
 /* ---------- 3. Hub ---------- */
+/* Desktop (>= 1024px): mandala à esquerda (58%), card do item ativo à direita (38%), pin com scroll.
+   Abaixo disso: cabeçalho, mandala (~42svh) e card empilhados; nenhum texto sobre as linhas da mandala. */
 .hub-pin {
   position: relative;
   height: 100svh;
-  min-height: 720px;
-  overflow: hidden;
+  min-height: 680px;
+  padding: calc(var(--header-h) + 4vh) var(--container-x) 4vh;
+  display: grid;
+  grid-template-columns: 58% 38%;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head side'
+    'stage side';
+  column-gap: 4%;
+  row-gap: 2vh;
 }
 .hub-head {
-  position: absolute;
-  left: 24%;
-  top: calc(var(--header-h) + 5vh);
-  z-index: 3;
-  width: auto;
-  padding-left: clamp(16px, 2vw, 32px);
+  grid-area: head;
   display: grid;
-  gap: 18px;
+  gap: 16px;
   justify-items: start;
 }
 .hub-head .title-2 {
   font-size: clamp(30px, 2.8vw, 42px);
 }
+/* Palco: a mandala usa o maior quadrado que cabe na área (largura x altura). */
+.hub-stage {
+  grid-area: stage;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
 .hub-diagram {
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  width: min(76vh, 780px);
+  position: relative;
+  margin: 0;
+  width: min(100cqw, 100cqh);
   aspect-ratio: 1;
-  translate: -50% -50%;
 }
 .hub-zoom {
   position: absolute;
@@ -941,10 +916,21 @@ html {
   stroke: var(--lav-light);
   stroke-opacity: 0.55;
   vector-effect: non-scaling-stroke;
-  transition: stroke-opacity 0.6s;
+  transition: stroke-opacity 0.6s, stroke-width 0.6s, stroke 0.6s;
+}
+.hub-spoke.is-hot {
+  stroke: var(--lav-deco);
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+.hub-spoke.is-dim {
+  stroke-opacity: 0.1;
 }
 .hub-pulse {
   fill: var(--accent-3);
+}
+.hub-pulse.is-off {
+  visibility: hidden;
 }
 .hub-core {
   position: absolute;
@@ -965,7 +951,7 @@ html {
   letter-spacing: -0.02em;
   white-space: nowrap;
   border: 1px solid var(--line-strong);
-  background: color-mix(in srgb, var(--bg) 50%, transparent);
+  background: var(--bg);
   transition: opacity 0.6s, border-color 0.6s, color 0.6s, scale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .motion-ok .hub:not(.is-in) .hub-labels li {
@@ -978,85 +964,328 @@ html {
 .hub-labels li.is-on {
   border-color: var(--accent-3);
   color: var(--accent-3);
+  scale: 1.08;
 }
 .hub-labels li.is-off {
   opacity: 0.3;
 }
-.hub-list {
-  position: absolute;
-  left: 50%;
-  bottom: 4vh;
-  translate: -50% 0;
-  z-index: 4;
-  border-top: 1px solid var(--line);
+
+/* Coluna direita: lista compacta (progresso) + card grande */
+.hub-side {
+  grid-area: side;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
 }
-.hub-item {
-  position: relative;
-  border-bottom: 1px solid var(--line);
-  transition: background-color 0.6s;
-}
-.hub-btn {
-  width: 100%;
+.hub-steps {
   display: grid;
-  grid-template-columns: 22% 1fr auto;
-  align-items: center;
-  padding: 16px clamp(14px, 1.6vw, 24px);
+  gap: 2px;
+}
+.hub-step {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: 14px;
   text-align: left;
-  font-size: 15px;
-  color: var(--text-2);
+  color: var(--text-dim);
   transition: color 0.4s;
 }
-.hub-ico {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-  opacity: 0.7;
+.hub-step .num {
+  font-size: 12px;
 }
-.hub-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.7s var(--ease-out);
-}
-.hub-panel > div {
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: 22% 1fr auto;
-  align-items: end;
-  padding-inline: clamp(14px, 1.6vw, 24px);
-}
-.hub-panel p {
-  grid-column: 2;
-  max-width: 40ch;
-  font-size: 13px;
+.hub-step:hover,
+.hub-step:focus-visible {
   color: var(--text-2);
-  padding-bottom: 20px;
 }
-.hub-panel .link-cta {
-  grid-column: 3;
-  margin-bottom: 20px;
-  font-size: 13px;
+.hub-step[aria-current='step'] {
+  color: var(--text);
 }
-.hub-item.is-active {
-  background: var(--glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  outline: 1px solid var(--glass-border);
+.hub-step[aria-current='step'] .num {
+  color: var(--accent-3);
 }
-.hub-item.is-active::before {
+.hub-card {
+  position: relative;
+  height: min(60vh, 640px);
+  min-height: 440px;
+  padding: clamp(24px, 2.6vw, 40px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 18px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+}
+/* Spotlight que segue o cursor */
+.hub-card::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--indigo) 70%, transparent), transparent 70%);
+  background: radial-gradient(320px circle at var(--mx, 70%) var(--my, 20%), color-mix(in srgb, var(--indigo) 60%, transparent), transparent 70%);
 }
-.hub-item.is-active .hub-btn {
+.hub-tag {
+  position: relative;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+.hub-tag-win {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.hub-tag-track {
+  display: grid;
+  transition: transform 0.6s var(--ease-out);
+}
+.hub-tag-track span {
+  height: 1.2em;
+  line-height: 1.2;
+}
+.hub-panels {
+  position: relative;
+  display: grid;
+  min-height: 0;
+}
+.hub-panel {
+  grid-area: 1 / 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 18px;
+  align-content: start;
+}
+.hub-panel:not(.is-active) {
+  visibility: hidden;
+}
+.hub-panel h3 {
+  font-size: clamp(30px, 2.6vw, 42px);
+  font-weight: 350;
+  line-height: 1.05;
+  letter-spacing: var(--track);
+}
+.hub-desc {
+  max-width: 36ch;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.hub-panel .link-cta {
+  grid-row: 4;
+  justify-self: start;
+  align-self: end;
+}
+.hub-visual {
+  align-self: center;
+  min-height: 0;
+  font-size: 14px;
+}
+.hv-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+.hv-stats div {
+  padding: 12px 14px;
+  background: var(--surface);
+}
+.hv-stats dt {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.hv-stats dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.hv-flow {
+  display: grid;
+  border-top: 1px solid var(--border);
+}
+.hv-flow li {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+}
+.hv-flow li .mono {
   color: var(--text);
-  padding-top: 22px;
 }
-.hub-item.is-active .hub-panel {
-  grid-template-rows: 1fr;
+.hv-stock,
+.hv-chat {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.hv-stock p:first-child {
+  display: flex;
+  justify-content: space-between;
+}
+.hv-stock strong {
+  font-weight: 500;
+  color: var(--accent-3);
+}
+.hv-bar {
+  height: 4px;
+  background: linear-gradient(90deg, var(--cta) var(--p), var(--border) var(--p));
+}
+.hv-note {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.hv-to {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.hv-bubble {
+  justify-self: start;
+  max-width: 34ch;
+  padding: 10px 12px;
+  line-height: 1.45;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.hv-report {
+  display: grid;
+  gap: 12px;
+}
+.hv-bars {
+  height: 96px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.hv-bars span {
+  position: relative;
+  flex: 1;
+  height: var(--h);
+  background: var(--indigo);
+}
+.hv-bars span.is-top {
+  background: var(--cta);
+}
+.hv-bars i {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  translate: -50% 0;
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-2);
+}
+.hv-report p {
+  color: var(--text-2);
+}
+
+@media (max-width: 1023.98px) {
+  .hub-pin {
+    height: auto;
+    min-height: 0;
+    padding: 14vh var(--container-x) 4vh;
+    grid-template-columns: 100%;
+    grid-template-rows: auto;
+    grid-template-areas: 'head' 'stage' 'side';
+    row-gap: 3vh;
+  }
+  /* Diagrama no topo do pin; o card ocupa o resto da tela */
+  .hub-stage {
+    height: 42svh;
+  }
+  /* No pin, o cabeçalho fica inteiro acima do header fixo (nada aparece por trás dele) */
+  .hub-head {
+    margin-bottom: calc(var(--header-h) - 3vh + 8px);
+  }
+  .hub-side {
+    justify-content: start;
+    gap: 12px;
+  }
+  .hub-steps {
+    display: flex;
+    gap: 14px;
+    white-space: nowrap;
+  }
+  .hub-steps li:has([aria-current]) {
+    flex: 1;
+    min-width: 0;
+  }
+  .hub-step[aria-current='step'] {
+    max-width: 100%;
+  }
+  .hub-step[aria-current='step'] > span:not(.num) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hub-visual {
+    font-size: 12px;
+  }
+  .hv-stats div {
+    padding: 8px 10px;
+  }
+  .hv-stats dd {
+    font-size: 15px;
+  }
+  .hv-flow li {
+    padding: 5px 0;
+  }
+  .hv-stock,
+  .hv-chat {
+    padding: 10px;
+    gap: 6px;
+  }
+  .hv-to {
+    display: none;
+  }
+  .hv-bars {
+    height: 64px;
+  }
+  .hub-step > span:not(.num) {
+    display: none;
+  }
+  .hub-step[aria-current='step'] > span:not(.num) {
+    display: inline;
+  }
+  .hub-card {
+    height: calc(58svh - var(--header-h) - 3vh - 48px);
+    min-height: 330px;
+    padding: 22px;
+    gap: 12px;
+  }
+  .hub-panel {
+    gap: 12px;
+  }
+  .hub-panel h3 {
+    font-size: 26px;
+  }
+  .hub-desc {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .hub-labels li {
+    font-size: 9px;
+  }
+}
+/* Tela baixa: o bloco visual sai para o texto caber */
+@media (max-width: 1023.98px) and (max-height: 700px), (min-width: 1024px) and (max-height: 760px) {
+  .hub-visual {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-tag-track {
+    transition: none;
+  }
 }
 
 /* ---------- 4. Resultado ---------- */
@@ -1154,9 +1383,8 @@ html {
 .proc-title {
   position: absolute;
   top: calc(var(--header-h) + 4vh);
-  left: 50%;
-  translate: -50% 0;
-  text-align: center;
+  left: var(--container-x);
+  text-align: left;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.15;
@@ -1277,7 +1505,7 @@ html {
   padding-top: 22vh;
 }
 .build-head {
-  padding: 0 clamp(16px, 2vw, 32px) 14vh;
+  padding: 0 0 14vh;
 }
 .build-head .title-2 {
   font-size: clamp(32px, 3vw, 46px);
@@ -1336,7 +1564,8 @@ html {
 .build-art {
   position: relative;
   aspect-ratio: 1;
-  background: linear-gradient(180deg, var(--bg-2) 0%, var(--indigo-dim) 100%);
+  /* Translúcido: o cubo wireframe de partículas (canvas fixo atrás) aparece dentro do quadro */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-2) 40%, transparent) 0%, color-mix(in srgb, var(--indigo-dim) 40%, transparent) 100%);
   overflow: hidden;
 }
 /* Glow muda de tamanho e intensidade por item (data-on no TS) */
@@ -1401,12 +1630,12 @@ html {
   position: relative;
   min-height: 100svh;
   display: grid;
-  justify-items: center;
+  justify-items: start;
   align-content: center;
   gap: 8vh;
-  padding: 22vh var(--pad) 16vh;
-  text-align: center;
-  border-top: 1px solid var(--line);
+  padding: 22vh var(--container-x) 16vh;
+  text-align: left;
+  border-top: 1px solid var(--border);
   overflow: hidden;
 }
 .cta-rays {
@@ -1415,6 +1644,9 @@ html {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  /* raios só na metade direita, sem cruzar título nem formulário */
+  -webkit-mask-image: linear-gradient(90deg, transparent 58%, #000 78%);
+  mask-image: linear-gradient(90deg, transparent 58%, #000 78%);
 }
 .cta-rays path {
   stroke: var(--lav-light);
@@ -1423,8 +1655,8 @@ html {
 }
 .cta-title {
   position: relative;
-  max-width: 15ch;
-  font-size: clamp(52px, 7vw, 132px);
+  max-width: 12ch;
+  font-size: clamp(44px, 6vw, 104px);
   font-weight: 350;
   line-height: 0.98;
   letter-spacing: -0.045em;
@@ -1439,8 +1671,9 @@ html {
 
 /* ---------- 9. Rodapé ---------- */
 .site-footer {
+  --grid-band: calc(12vh - 24px);
   position: relative;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding: 12vh 0 var(--pad);
   isolation: isolate;
 }
@@ -1532,43 +1765,16 @@ html {
     radial-gradient(55% 40% at 30% 85%, color-mix(in srgb, var(--indigo) 60%, transparent), transparent 70%),
     linear-gradient(180deg, transparent 30%, var(--indigo-dim) 100%);
 }
-html:not(.motion-ok) .hero-static,
 .hero.no-gl .hero-static {
   display: block;
 }
-html:not(.motion-ok) .hero-canvas,
-.hero.no-gl .hero-canvas,
-.hero.no-gl .hero-bloom {
+.no-gl .particles {
   display: none;
 }
 
 /* ---------- Responsivo ---------- */
-@media (min-width: 1700px) {
-  :root {
-    --col-w: 48vw;
-  }
-  .grid-lines i:nth-child(1) {
-    left: 26%;
-  }
-  .grid-lines i:nth-child(2) {
-    left: 74%;
-  }
-}
-
 @media (max-width: 1100px) {
-  :root {
-    --col-w: 76vw;
-  }
-  .grid-lines i:nth-child(1) {
-    left: 12%;
-  }
-  .grid-lines i:nth-child(2) {
-    left: 88%;
-  }
   .nav {
-    left: 12%;
-  }
-  .hub-head {
     left: 12%;
   }
   .bens {
@@ -1604,29 +1810,6 @@ html:not(.motion-ok) .hero-canvas,
     position: relative;
     top: auto;
   }
-  .hub-pin {
-    height: auto;
-    min-height: 0;
-    padding: 14vh 0 10vh;
-  }
-  .hub-head,
-  .hub-diagram,
-  .hub-list {
-    position: relative;
-    left: auto;
-    top: auto;
-    bottom: auto;
-    translate: none;
-  }
-  .hub-head {
-    width: var(--col-w);
-    margin: 0 auto;
-    padding: 0;
-  }
-  .hub-diagram {
-    width: min(88vw, 640px);
-    margin: 4vh auto;
-  }
   .proc-pin {
     height: auto;
     min-height: 0;
@@ -1635,7 +1818,7 @@ html:not(.motion-ok) .hero-canvas,
   .proc-title {
     position: static;
     translate: none;
-    margin-bottom: 8vh;
+    margin: 0 var(--container-x) 8vh;
   }
   .proc-num {
     display: none;
@@ -1674,28 +1857,18 @@ html:not(.motion-ok) .hero-canvas,
 
 @media (max-width: 760px) {
   :root {
-    --col-w: calc(100vw - 2 * var(--pad));
     --header-h: 60px;
-  }
-  .grid-lines i:nth-child(1),
-  .grid-lines i:nth-child(2) {
-    display: none;
   }
   .nav {
     display: none;
   }
-  .pre-cube,
-  .hero-cube [data-cube] {
-    width: 300px;
-    height: 300px;
-  }
   .hero-copy {
     width: auto;
-    right: var(--pad);
+    right: var(--container-x);
     bottom: calc(var(--pad) + 56px);
   }
   .hero-contact {
-    left: var(--pad);
+    left: var(--container-x);
     right: auto;
     justify-items: start;
   }
@@ -1710,20 +1883,6 @@ html:not(.motion-ok) .hero-canvas,
   }
   .pcard-art {
     aspect-ratio: 1.15;
-  }
-  .hub-labels li {
-    font-size: 9px;
-  }
-  .hub-btn,
-  .hub-panel > div {
-    grid-template-columns: 52px 1fr auto;
-  }
-  .hub-panel > div {
-    grid-template-columns: 52px 1fr;
-  }
-  .hub-panel .link-cta {
-    grid-column: 2;
-    justify-self: start;
   }
   .results {
     padding: 16vh 0;

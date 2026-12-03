@@ -100,57 +100,76 @@ type Setter = (i: number) => void
 let setHub: Setter = () => {}
 let setBuild: Setter = () => {}
 let setStep: Setter = () => {}
+/** Item ativo de cada seção vai para o sistema de partículas (anel, ponto do fio, face do cubo). */
+const stepEvent = (key: string, i: number) => document.dispatchEvent(new CustomEvent('particles:step', { detail: { key, i } }))
 
 export function initInteractive(scrollTo: ScrollTo) {
   const hubSt: { st: ScrollTrigger | null } = { st: null }
 
-  /* Hub: acordeão + destaque no diagrama. */
-  const items = $$('.hub-item')
+  /* Hub: lista compacta + card grande do item ativo + destaque no diagrama. */
+  const stepsBtns = $$<HTMLButtonElement>('.hub-step')
+  const panels = $$('.hub-panel')
   const labels = $$('.hub-labels li')
   const spokes = $$('.hub-spoke')
-  const zoom = $('.hub-zoom')
+  const pulses = $$('.hub-pulse')
+  const tagTrack = $('.hub-tag-track')
+  const motion = document.documentElement.classList.contains('motion-ok')
   let hubActive = -1
   setHub = (i) => {
     if (i === hubActive) return
+    stepEvent('hub', i)
+    const prev = hubActive
     hubActive = i
-    items.forEach((el, k) => {
-      el.classList.toggle('is-active', k === i)
-      el.querySelector('.hub-btn')!.setAttribute('aria-expanded', String(k === i))
-      el.querySelector<HTMLElement>('.hub-panel')!.inert = k !== i // painel fechado fora da ordem de foco
-    })
-    const mods = items[i].dataset.mods!
-    const on = mods === 'all' ? MODULES.map((m) => m[0] as string) : mods.split(',')
-    let cx = 0
-    let cy = 0
+    stepsBtns.forEach((b, k) => (k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')))
+    tagTrack.style.transform = `translateY(${(-100 / panels.length) * i}%)`
+    panels.forEach((el, k) => (el.inert = k !== i))
+    // Troca do card: sai subindo com blur, entra de baixo (easeOutQuint = cubic-bezier(0.22, 1, 0.36, 1)).
+    const next = panels[i]
+    if (motion && prev >= 0) {
+      const old = panels[prev]
+      gsap.to(old, { opacity: 0, y: -16, filter: 'blur(8px)', duration: 0.3, ease: 'power2.in', overwrite: true, onComplete: () => hubActive !== prev && old.classList.remove('is-active') })
+      next.classList.add('is-active')
+      gsap.fromTo(next, { opacity: 0, y: 24, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.55, delay: 0.12, ease: 'power4.out', overwrite: true })
+    } else panels.forEach((el, k) => el.classList.toggle('is-active', k === i))
+
+    // Diagrama: nós do item acendem (linha forte + pulso), os demais esmaecem.
+    const mods = next.dataset.mods!
+    const all = mods === 'all'
+    const on = all ? MODULES.map((m) => m[0] as string) : mods.split(',')
+    // Sem zoom: a mandala fica dentro do próprio palco e nunca invade o título.
     MODULES.forEach((m, k) => {
       const hit = on.includes(m[0])
-      labels[k].classList.toggle('is-on', hit && mods !== 'all')
+      labels[k].classList.toggle('is-on', hit && !all)
       labels[k].classList.toggle('is-off', !hit)
-      spokes[k].style.strokeOpacity = hit ? '0.85' : '0.12'
-      if (hit) {
-        const [x, y] = hubPoint(k)
-        cx += x / on.length
-        cy += y / on.length
-      }
+      spokes[k].classList.toggle('is-hot', hit && !all)
+      spokes[k].classList.toggle('is-dim', !hit)
+      pulses[k]?.classList.toggle('is-off', !hit)
     })
-    // Zoom no módulo ativo: só transform.
-    const all = mods === 'all'
-    const f = zoom.offsetWidth / 800
-    gsap.to(zoom, { scale: all ? 1 : 1.2, x: all ? 0 : -cx * f * 0.45, y: all ? 0 : -cy * f * 0.45, duration: 1.2, ease: 'power3.inOut', overwrite: true })
   }
   setHub(0)
-  items.forEach((el, i) => {
-    el.querySelector('.hub-btn')!.addEventListener('click', () => {
+  stepsBtns.forEach((btn, i) =>
+    btn.addEventListener('click', () => {
       const st = hubSt.st
-      if (st) scrollTo(st.start + ((i + 0.5) / items.length) * (st.end - st.start))
+      if (st) scrollTo(st.start + ((i + 0.5) / panels.length) * (st.end - st.start))
       else setHub(i)
-    })
-    // Brilho do vidro segue o cursor.
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect()
-      el.style.setProperty('--mx', `${e.clientX - r.left}px`)
-      el.style.setProperty('--my', `${e.clientY - r.top}px`)
-    })
+    }),
+  )
+  // Card: spotlight segue o cursor; tilt 3D de no máximo 3 graus (só com movimento e mouse).
+  const card = $('.hub-card')
+  const tilt = motion && matchMedia('(hover: hover) and (pointer: fine)').matches
+  const rx = tilt ? gsap.quickTo(card, 'rotationX', { duration: 0.6, ease: 'power3.out' }) : null
+  const ry = tilt ? gsap.quickTo(card, 'rotationY', { duration: 0.6, ease: 'power3.out' }) : null
+  if (tilt) gsap.set(card, { transformPerspective: 1000 })
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect()
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`)
+    card.style.setProperty('--my', `${e.clientY - r.top}px`)
+    rx?.(((e.clientY - r.top) / r.height - 0.5) * -6)
+    ry?.(((e.clientX - r.left) / r.width - 0.5) * 6)
+  })
+  card.addEventListener('pointerleave', () => {
+    rx?.(0)
+    ry?.(0)
   })
 
   /* Spotlight dos cards de resultado. */
@@ -169,6 +188,7 @@ export function initInteractive(scrollTo: ScrollTo) {
   setStep = (i) => {
     if (i === stepNow) return
     stepNow = i
+    stepEvent('proc', i)
     steps.forEach((s, k) => s.classList.toggle('is-on', k === i))
     gsap.to(track, { yPercent: (-100 / steps.length) * i, duration: 0.9, ease: 'power3.inOut', overwrite: true })
   }
@@ -178,6 +198,7 @@ export function initInteractive(scrollTo: ScrollTo) {
   const scenes = $$('.build-svg .scene')
   const art = $('.build-art')
   setBuild = (i) => {
+    stepEvent('build', i)
     bItems.forEach((el, k) => el.classList.toggle('is-on', k === i))
     scenes.forEach((el, k) => el.classList.toggle('is-on', k === i))
     art.dataset.on = String(i)
@@ -233,7 +254,7 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
 
   /* Hub: linhas se desenham, rótulos acendem, pulsos viajam; pin no desktop. */
   const spokes = $$('.hub-spoke')
-  const items = $$('.hub-item')
+  const HUB_N = $$('.hub-panel').length
   gsap.fromTo(spokes, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.4, stagger: 0.08, ease: 'power2.inOut', scrollTrigger: { trigger: '.hub', start: 'top 60%', once: true } })
   ScrollTrigger.create({ trigger: '.hub', start: 'top 60%', once: true, onEnter: () => $('.hub').classList.add('is-in') })
   $$('.hub-pulse').forEach((dot) => {
@@ -246,15 +267,19 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
       .to(dot, { attr: { cx: out ? x : 0, cy: out ? y : 0 }, duration: 1.6, ease: 'power1.inOut' }, 0)
       .to(dot, { opacity: 0, duration: 0.3 }, 1.3)
   })
-  mm.add(PIN_QUERY, () => {
+  const hubPin = $('.hub-pin')
+  mm.add({ desk: '(min-width: 1024px)', mob: '(max-width: 1023.98px)' }, (ctx) => {
+    const desk = ctx.conditions!.desk
+    // Mobile: o cabeçalho rola antes; o pin prende diagrama + card logo abaixo do header fixo.
+    const offset = () => (desk ? 0 : $('.hub-stage').offsetTop - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')))
     hubSt.st = ScrollTrigger.create({
-      trigger: '.hub-pin',
+      trigger: hubPin,
       pin: true,
-      start: 'top top',
+      start: () => `top+=${offset()} top`,
       end: () => `+=${innerHeight * 3.5}`,
       anticipatePin: 1,
       invalidateOnRefresh: true,
-      onUpdate: (self) => setHub(Math.min(items.length - 1, Math.floor(self.progress * items.length))),
+      onUpdate: (self) => setHub(Math.min(HUB_N - 1, Math.floor(self.progress * HUB_N))),
     })
     return () => (hubSt.st = null)
   })

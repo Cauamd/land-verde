@@ -15,6 +15,7 @@ import { renderArt, initInteractive, initSections, splitWords, blurIn, blurOut }
 import { initDemo } from './modules/demo'
 import { initPricing, initCalculator, initLeadForm } from './modules/demos'
 import { initSelects } from './modules/select'
+import type { Particles } from './modules/particles'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -77,31 +78,32 @@ ScrollTrigger.create({
 
 /* ---------- Hero ---------- */
 const hubSt = initInteractive((y) => scrollTo(y))
+const heroEl = document.querySelector<HTMLElement>('.hero')!
+const pCanvas = document.querySelector<HTMLCanvasElement>('.particles')!
+// Partículas do site inteiro (Three.js em chunk separado). Sem WebGL2/float: o CSS mostra o gradiente estático do hero.
+const loadCube = (opts: { static?: boolean }) =>
+  import('./modules/particles')
+    .then(({ initParticles }) => initParticles(pCanvas, opts))
+    .catch(() => null)
+    .then((c) => {
+      if (!c) {
+        heroEl.classList.add('no-gl')
+        document.documentElement.classList.add('no-gl')
+      }
+      return c
+    })
 
-if (motionOk) {
-  // WebGL só com movimento; sem suporte, o CSS mostra o gradiente estático.
-  const heroEl = document.querySelector<HTMLElement>('.hero')!
-  // Three.js carrega depois (chunk separado): não pesa no primeiro paint.
-  let field: { setScroll(p: number): void } | null = null
-  // Começa depois do load, em tempo ocioso; o canvas entra com fade quando o primeiro quadro sai.
-  const startHero = () =>
-    import('./modules/hero')
-      .then(({ initFlowField }) => initFlowField(heroEl.querySelector<HTMLCanvasElement>('.hero-canvas')!))
-      .then((f) => {
-        field = f
-        if (!f) heroEl.classList.add('no-gl')
-      })
-      .catch(() => heroEl.classList.add('no-gl'))
-  const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 200))
-  const onLoad = () => idle(() => void startHero(), { timeout: 2500 })
-  if (document.readyState === 'complete') onLoad()
-  else addEventListener('load', onLoad, { once: true })
+if (!motionOk) {
+  // Movimento reduzido: cubo estático, sem preloader e sem repulsão (só o fade-in do canvas).
+  void loadCube({ static: true })
+} else {
+  // O preloader usa a mesma cena: começa a carregar já.
+  const cubeReady = loadCube({})
+  let cube: Particles | null = null
   initCursor()
   initSections(hubSt)
 
-  // Scroll no hero: ruído e câmera andam (parallax); texto se afasta.
-  ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', onUpdate: (s) => field?.setScroll(s.progress) })
-  gsap.to('.hero-cube', { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } })
+  // Scroll no hero: o texto se afasta (as partículas leem o scroll sozinhas).
   gsap.fromTo('.hero-copy, .hero-contact', { y: 0, opacity: 1 }, { y: -80, opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.hero', start: '30% top', end: 'bottom top', scrub: true } })
 
   // Headline troca de frase sozinha (blur/fade palavra por palavra).
@@ -116,31 +118,53 @@ if (motionOk) {
     gsap.fromTo(phraseWords[current], blurIn, { ...blurOut, duration: 1, stagger: 0.05, delay: 0.45, ease: 'power3.out' })
   }
 
-  /* ---------- 0. Preloader: contador 000% -> 100%, cubo sobe e revela o hero ---------- */
+  /* ---------- 0. Preloader: nuvem de partículas converge no cubo; contador segue a convergência ---------- */
   const count = document.querySelector<HTMLElement>('.pre-count span')!
-  const counter = { v: 0 }
+  const live = document.querySelector<HTMLElement>('.pre-live')!
+  const skipBtn = document.querySelector<HTMLButtonElement>('.pre-skip')!
+  const SEEN = 'intro-seen'
+  const seen = sessionStorage.getItem(SEEN) === '1'
+  let skipped = false
+  let lastStep = -1
+  const setCount = (p: number) => {
+    const v = Math.round(p * 100)
+    count.textContent = String(v).padStart(3, '0')
+    const stepV = Math.floor(v / 25) * 25
+    if (stepV !== lastStep) live.textContent = `Carregando ${(lastStep = stepV)}%`
+  }
+  skipBtn.addEventListener('click', () => {
+    skipped = true
+    cube?.skip()
+  })
+  gsap.set('.site-header', { opacity: 0 })
   gsap.set('.hero-copy [data-hero-in], .hero-contact', { opacity: 0, y: 20 })
   gsap.set(phraseWords[0], blurIn)
-  gsap.set('.hero-cube', { opacity: 0 })
-  gsap.fromTo('.preloader .ray', { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.6, stagger: 0.08, ease: 'power2.out' })
 
-  gsap.timeline()
-    .to(counter, { v: 100, duration: 2.4, ease: 'power2.inOut', onUpdate: () => (count.textContent = String(Math.round(counter.v)).padStart(3, '0')) })
-    .addLabel('out', '+=0.2')
-    .to('.pre-count', { opacity: 0, y: -10, duration: 0.4, ease: 'power2.in' }, 'out')
-    .to('.pre-cube', { y: '-30vh', opacity: 0, duration: 1.2, ease: 'power3.inOut' }, 'out')
-    .to('.preloader', { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.2, ease: 'power3.inOut' }, 'out+=0.1')
-    .to('.hero-cube', { opacity: 1, duration: 1.8, ease: 'power2.out' }, 'out+=0.4')
-    .add(() => {
-      root.classList.remove('is-loading')
-      lenis?.start()
-    }, 'out+=0.6')
-    .to('[data-hero-in], .hero-contact', { opacity: 1, y: 0, duration: 1, stagger: 0.1, ease: 'power3.out' }, 'out+=0.8')
-    .to(phraseWords[0], { ...blurOut, duration: 1.1, stagger: 0.05, ease: 'power3.out' }, 'out+=0.9')
-    .set('.preloader', { display: 'none' })
-    .add(() => {
-      if (phrases.length > 1) setInterval(() => !document.hidden && nextPhrase(), 4800)
-    })
+  // Espera fontes e o cubo (assets críticos); depois a convergência dita o contador.
+  Promise.all([cubeReady, document.fonts?.ready]).then(async ([c]) => {
+    cube = c
+    const duration = skipped ? 0.35 : seen ? 1 : 3.2
+    if (c) await c.intro(duration, setCount)
+    else {
+      const counter = { v: 0 }
+      await gsap.to(counter, { v: 1, duration: Math.min(duration, 1.2), ease: 'power2.inOut', onUpdate: () => setCount(counter.v) })
+    }
+    sessionStorage.setItem(SEEN, '1')
+    c?.pulse()
+    gsap.timeline()
+      .to('.preloader', { opacity: 0, duration: 0.6, ease: 'power2.out' })
+      .add(() => {
+        root.classList.remove('is-loading')
+        lenis?.start()
+      }, 0.1)
+      .to('.site-header', { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.2)
+      .to('[data-hero-in], .hero-contact', { opacity: 1, y: 0, duration: 1, stagger: 0.1, ease: 'power3.out' }, 0.3)
+      .to(phraseWords[0], { ...blurOut, duration: 1.1, stagger: 0.05, ease: 'power3.out' }, 0.4)
+      .set('.preloader', { display: 'none' })
+      .add(() => {
+        if (phrases.length > 1) setInterval(() => !document.hidden && nextPhrase(), 4800)
+      })
+  })
 }
 
 document.fonts?.ready.then(() => ScrollTrigger.refresh())

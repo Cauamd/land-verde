@@ -54,6 +54,22 @@ function renderPlans(): string {
     .join('\n')
 }
 
+type HubVisual = (typeof c.hub.items)[number]['visual']
+function hubVisual(v: HubVisual) {
+  switch (v.kind) {
+    case 'stats':
+      return `<dl class="hv-stats">${v.rows.map(([k, n]) => `<div><dt>${esc(k)}</dt><dd class="mono">${esc(n)}</dd></div>`).join('')}</dl>`
+    case 'flow':
+      return `<ol class="hv-flow">${v.rows.map(([k, n]) => `<li><span>${esc(k)}</span><span class="mono">${esc(n)}</span></li>`).join('')}</ol>`
+    case 'stock':
+      return `<div class="hv-stock"><p><span>${esc(v.item)}</span><strong class="mono">${v.left} un.</strong></p><span class="hv-bar" style="--p:${(v.left / v.total) * 100}%"></span><p class="hv-note mono">${esc(v.note)}</p></div>`
+    case 'chat':
+      return `<div class="hv-chat"><p class="hv-to mono">${esc(v.to)}</p><p class="hv-bubble">${esc(v.text)}</p><p class="hv-note mono">${esc(v.status)}</p></div>`
+    case 'report':
+      return `<div class="hv-report"><div class="hv-bars">${v.bars.map((h, i) => `<span style="--h:${h}%"${h === 100 ? ' class="is-top"' : ''}><i>${esc(v.days[i])}</i></span>`).join('')}</div><p>${esc(v.text)}</p></div>`
+  }
+}
+
 const renderers: Record<string, (arg: string) => string> = {
   title,
   plans: renderPlans,
@@ -81,13 +97,20 @@ const renderers: Record<string, (arg: string) => string> = {
 </article>`,
       )
       .join('\n'),
-  hubItems: () =>
+  hubSteps: () =>
+    c.hub.items
+      .map((it, i) => `<li><button type="button" class="hub-step" data-i="${i}" aria-controls="hub-p${i + 1}"${i ? '' : ' aria-current="step"'}><span class="num mono">[0${i + 1}]</span><span>${esc(it.title)}</span></button></li>`)
+      .join(''),
+  hubNums: () => c.hub.items.map((_, i) => `<span>0${i + 1}</span>`).join(''),
+  hubPanels: () =>
     c.hub.items
       .map(
-        (it, i) => `<div class="hub-item" role="listitem" data-mods="${it.mods}">
-  <button type="button" class="hub-btn" aria-expanded="${i === 0}" aria-controls="hub-d${i + 1}"><span class="num mono">[0${i + 1}]</span><span class="hub-t">${esc(it.title)}</span>${icon(it.icon, 'hub-ico')}</button>
-  <div class="hub-panel" id="hub-d${i + 1}"><div><p>${esc(it.text)}</p>${ctaLink()}</div></div>
-</div>`,
+        (it, i) => `<article class="hub-panel${i ? '' : ' is-active'}" id="hub-p${i + 1}" data-mods="${it.mods}" aria-labelledby="hub-t${i + 1}"${i ? ' inert' : ''}>
+  <h3 id="hub-t${i + 1}">${esc(it.title)}</h3>
+  <p class="hub-desc">${esc(it.text)}</p>
+  <div class="hub-visual" aria-hidden="true">${hubVisual(it.visual)}</div>
+  ${ctaLink()}
+</article>`,
       )
       .join('\n'),
   resultsCards: () =>

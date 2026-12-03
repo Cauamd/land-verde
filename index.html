@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0A0B1E" />
+    <meta name="theme-color" content="#101B18" />
     <title>{{name}}: vendas, estoque e caixa do seu MEI num lugar só</title>
     <meta name="description" content="{{description}}" />
     <link rel="canonical" href="{{url}}" />
@@ -27,18 +27,17 @@
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
-    <!-- Camadas globais: fundo animado, névoa, grade estrutural, grão, cursor -->
+    <!-- Camadas globais: fundo animado, névoa, grão, cursor -->
     <div class="stage-bg" aria-hidden="true"><span class="bg-layer bg-dark"></span><span class="bg-layer bg-mid"></span><span class="bg-layer bg-deep"></span><span class="fog fog-1"></span><span class="fog fog-2"></span><span class="fog fog-3"></span></div>
-    <div class="grid-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <canvas class="particles" aria-hidden="true"></canvas>
     <div class="grain" aria-hidden="true"></div>
     <div class="cursor" aria-hidden="true"><span class="cursor-ring"></span><span class="cursor-dot"></span><span class="cursor-label"></span></div>
 
     <!-- 0. Preloader -->
-    <div class="preloader" aria-hidden="true">
-      <div class="pre-axis pre-axis-x"></div>
-      <div class="pre-axis pre-axis-y"></div>
-      <div class="pre-cube" data-cube="pre"></div>
-      <p class="pre-count mono"><span>000</span>%</p>
+    <div class="preloader">
+      <p class="pre-count mono" aria-hidden="true"><span>000</span>%</p>
+      <p class="pre-live visually-hidden" aria-live="polite"></p>
+      <button class="pre-skip mono" type="button" aria-label="Pular animação de abertura">Pular</button>
     </div>
 
     <header class="site-header">
@@ -65,19 +64,14 @@
 
     <main id="conteudo">
       <!-- 1. HERO -->
-      <section class="hero" id="topo" data-bg="dark" aria-labelledby="hero-titulo">
-        <canvas class="hero-canvas" aria-hidden="true"></canvas>
+      <section class="hero" data-grid="edges" data-particles='{"shape":"cube","anchor":[0.58,0.46],"scale":0.34,"opacity":1,"bloom":0.25,"ca":1,"mouse":0.6,"m":{"anchor":[0.5,0.36],"scale":0.21}}' id="topo" data-bg="dark" aria-labelledby="hero-titulo">
         <div class="hero-static" aria-hidden="true"></div>
         <div class="hero-shade" aria-hidden="true"></div>
-        <div class="hero-cube" aria-hidden="true">
-          <div class="hero-axis hero-axis-x"></div>
-          <div class="hero-axis hero-axis-y"></div>
-        </div>
         <div class="hero-copy">
           <p class="eyebrow mono" data-hero-in>{{copy.hero.eyebrow}}</p>
           <h1 id="hero-titulo" class="visually-hidden">{{name}}: gestão de vendas, estoque, fiado e caixa para MEI</h1>
-          <p class="hero-title" aria-hidden="true"><!--render:heroPhrases--></p>
-          <p class="hero-sub" data-hero-in>{{copy.hero.sub}}</p>
+          <p class="hero-title" aria-hidden="true" data-particle-avoid="text"><!--render:heroPhrases--></p>
+          <p class="hero-sub" data-hero-in data-particle-avoid="text">{{copy.hero.sub}}</p>
         </div>
         <div class="hero-contact" data-hero-in>
           <a href="mailto:{{email}}" class="mono" data-roll>{{email}}</a>
@@ -86,63 +80,72 @@
       </section>
 
       <!-- 2. A LACUNA -->
-      <section class="gap block" data-bg="dark" aria-labelledby="lacuna-titulo">
-        <div class="col gap-head">
+      <section class="gap block" data-particles='{"shape":"cloud","opacity":0.35,"mouse":0.45}' data-bg="dark" aria-labelledby="lacuna-titulo">
+        <div class="col gap-head" data-particle-avoid>
           <p class="tag mono">{{copy.gap.tag}}</p>
-          <h2 id="lacuna-titulo" class="title-2 center" data-words><!--render:title:copy.gap.title--></h2>
+          <h2 id="lacuna-titulo" class="title-2" data-words><!--render:title:copy.gap.title--></h2>
         </div>
         <div class="stack"><!--render:gapCards--></div>
       </section>
 
       <!-- 3. HUB -->
-      <section class="hub block" id="solucoes" data-bg="dark" aria-labelledby="hub-titulo">
+      <section class="hub block" data-particles='{"shape":"rings","anchor":".hub-diagram","opacity":0.4,"mouse":0.4}' id="solucoes" data-bg="dark" aria-labelledby="hub-titulo">
         <div class="hub-pin">
-          <div class="col hub-head">
+          <div class="hub-head" data-particle-avoid>
             <p class="tag mono">{{copy.hub.tag}}</p>
             <h2 id="hub-titulo" class="title-2" data-words><!--render:title:copy.hub.title--></h2>
           </div>
-          <figure class="hub-diagram" aria-hidden="true">
-            <div class="hub-zoom">
-              <svg class="hub-svg" viewBox="-400 -400 800 800"></svg>
-              <div class="hub-core" data-cube="hub"></div>
-              <ul class="hub-labels"></ul>
+          <div class="hub-stage">
+            <figure class="hub-diagram" aria-hidden="true">
+              <div class="hub-zoom">
+                <svg class="hub-svg" viewBox="-400 -400 800 800"></svg>
+                <div class="hub-core" data-cube="hub"></div>
+                <ul class="hub-labels"></ul>
+              </div>
+            </figure>
+          </div>
+          <div class="hub-side">
+            <ol class="hub-steps" aria-label="Itens"><!--render:hubSteps--></ol>
+            <div class="hub-card" data-particle-avoid>
+              <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+              <p class="hub-tag mono" aria-hidden="true">[<span class="hub-tag-win"><span class="hub-tag-track"><!--render:hubNums--></span></span>]</p>
+              <div class="hub-panels"><!--render:hubPanels--></div>
             </div>
-          </figure>
-          <div class="col hub-list" role="list"><!--render:hubItems--></div>
+          </div>
         </div>
       </section>
 
       <!-- 4. RESULTADO -->
-      <section class="results block" data-bg="deep" aria-labelledby="res-titulo">
+      <section class="results block" data-particles='{"shape":"bars","anchor":[0.86,0.6],"scale":0.22,"opacity":0.5,"m":{"anchor":[0.82,0.96],"scale":0.1}}' data-bg="deep" aria-labelledby="res-titulo">
         <div class="col">
           <h2 id="res-titulo" class="title-2" data-words><!--render:title:copy.results.title--></h2>
-          <div class="results-bar">
+          <div class="results-bar" data-particle-avoid>
             <p>{{copy.results.sub}}</p>
             <!--render:cta-->
           </div>
-          <ul class="bens"><!--render:resultsCards--></ul>
+          <ul class="bens" data-particle-avoid><!--render:resultsCards--></ul>
         </div>
       </section>
 
       <!-- 5. PROCESSO -->
-      <section class="process" id="processo" data-bg="dark" aria-labelledby="proc-titulo">
+      <section class="process" data-particles='{"shape":"wave","anchor":[0.94,0],"opacity":0.5,"mouse":0.45}' id="processo" data-bg="dark" aria-labelledby="proc-titulo">
         <div class="proc-pin">
           <h2 id="proc-titulo" class="proc-title"><!--render:title:copy.process.title--></h2>
           <div class="proc-num" aria-hidden="true"><div class="proc-num-track"><!--render:processNums--></div></div>
-          <ol class="proc-steps"><!--render:processSteps--></ol>
+          <ol class="proc-steps" data-particle-avoid><!--render:processSteps--></ol>
           <div class="proc-floor" aria-hidden="true"><div class="proc-bars"></div><span class="proc-dot"></span></div>
         </div>
       </section>
 
       <!-- 6. CONSTRUÍMOS -->
-      <section class="build block" id="trabalho" data-bg="dark" aria-labelledby="build-titulo">
+      <section class="build block" data-particles='{"shape":"wirecube","anchor":".build-art","scale":0.55,"opacity":0.5,"mouse":0.45,"m":{"anchor":[0.82,0.12],"scale":0.12}}' id="trabalho" data-bg="dark" aria-labelledby="build-titulo">
         <div class="col build-head">
           <h2 id="build-titulo" class="title-2" data-words><!--render:title:copy.build.title--></h2>
         </div>
         <div class="build-pin">
           <div class="build-card">
             <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-            <div class="build-list"><!--render:buildItems--></div>
+            <div class="build-list" data-particle-avoid><!--render:buildItems--></div>
             <div class="build-art" aria-hidden="true">
               <svg class="build-svg" viewBox="-200 -200 400 400"></svg>
               <div class="build-cube" data-cube="build"></div>
@@ -152,7 +155,7 @@
       </section>
 
       <!-- 7. DEMOS -->
-      <section class="demo block" id="demo" data-bg="mid" aria-labelledby="demo-titulo">
+      <section class="demo block" data-particles='{"shape":"dust","opacity":0.15,"mouse":0.3}' id="demo" data-bg="mid" aria-labelledby="demo-titulo">
         <div class="wide">
           <header class="sec-head">
             <p class="tag mono">{{copy.demo.tag}}</p>
@@ -160,7 +163,7 @@
             <p class="section-lead">{{copy.demo.lead}}</p>
           </header>
 
-          <div class="demo-grid frame" data-reveal>
+          <div class="demo-grid frame" data-particle-avoid data-reveal>
             <form class="demo-form" id="demo-form" novalidate>
               <p class="frame-label mono">Caixa</p>
               <label for="demo-product">Produto</label>
@@ -204,7 +207,7 @@
             <p class="tag mono">{{copy.calc.tag}}</p>
             <h2 id="calc-titulo" class="title-2" data-words><!--render:title:copy.calc.title--></h2>
           </header>
-          <div class="calc-grid">
+          <div class="calc-grid" data-particle-avoid>
             <div class="sliders frame" data-reveal>
               <p class="frame-label mono">Seu dia a dia</p>
               <div class="slider">
@@ -233,7 +236,7 @@
             </div>
           </div>
 
-          <header class="sec-head sub-head sec-head-row" id="precos">
+          <header class="sec-head sub-head sec-head-row" id="precos" data-particles='{"shape":"coins","opacity":0.15,"mouse":0.3}'>
             <div>
               <p class="tag mono">{{copy.pricing.tag}}</p>
               <h2 id="precos-titulo" class="title-2" data-words><!--render:title:copy.pricing.title--></h2>
@@ -265,18 +268,18 @@
               </div>
             </div>
           </div>
-          <div class="plans"><!--render:plans--></div>
+          <div class="plans" data-particle-avoid><!--render:plans--></div>
           <p class="plans-note mono">{{copy.pricing.note}}</p>
         </div>
       </section>
 
       <!-- 8. CTA FINAL -->
-      <section class="cta" id="comecar" data-bg="deep" aria-labelledby="cta-titulo">
+      <section class="cta" id="comecar" data-particles='{"shape":"cube","anchor":[0.74,0.45],"scale":0.36,"opacity":1,"bloom":0.3,"ca":0.6,"mouse":0.6,"m":{"anchor":[0.5,0.14],"scale":0.16}}' data-bg="deep" aria-labelledby="cta-titulo">
         <svg class="cta-rays" viewBox="-500 -300 1000 600" aria-hidden="true"></svg>
         <h2 id="cta-titulo" class="cta-title"><span class="visually-hidden">{{copy.cta.title}}</span><span class="cta-scramble" aria-hidden="true">{{copy.cta.title}}</span></h2>
         <a href="#lead-form" class="link-cta cta-link" data-roll data-magnetic data-cursor="Começar">{{copy.cta.link}} <span aria-hidden="true">↗</span></a>
 
-        <form class="lead-form frame" id="lead-form" novalidate data-reveal>
+        <form class="lead-form frame" data-particle-avoid id="lead-form" novalidate data-reveal>
           <div class="form-body">
             <p class="frame-label mono">{{copy.cta.formLabel}}</p>
             <p class="form-lead">{{copy.cta.formLead}}</p>
@@ -312,7 +315,7 @@
     </main>
 
     <!-- 9. RODAPÉ -->
-    <footer class="site-footer" data-bg="deep">
+    <footer class="site-footer" data-grid="edges" data-particles='{"shape":"ground","opacity":0.4,"mouse":0.4,"m":{"opacity":0.8}}' data-bg="deep">
       <div class="foot-grid">
         <div class="foot-brand">
           <a href="#topo" class="brand"><span class="brand-logo">{{logo}}</span><span class="brand-name">{{name}}<sup>®</sup></span></a>
