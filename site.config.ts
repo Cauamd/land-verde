@@ -12,7 +12,7 @@ export const site = {
    * Domínio público do site, sem barra no fim (ex.: 'https://www.seudominio.com.br').
    * TODO: preencher quando o domínio existir. Vazio: sem canonical/og:url e og:image relativo.
    */
-  url: '',
+  url: 'https://evo-sistemas.vercel.app',
   ogImage: '/og.png',
   year: new Date().getFullYear(),
 

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "land-verde.vercel.app" }],
+      "destination": "https://evo-sistemas.vercel.app/:path*",
+      "permanent": true
+    }
+  ]
+}
