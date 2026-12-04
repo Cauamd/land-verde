@@ -94,6 +94,17 @@ for (const [tok, r] of Object.entries(ROLES)) {
   map.push([`--${tok}`, value, from])
 }
 
+/* Vidro dos cards: pior caso = fundo + partícula mais clara a alpha máximo (sem contar o blur).
+   Se --text ou --text-2 não passarem 4.5:1, escurece o vidro (+10% de opacidade) em vez de apagar as partículas. */
+const G = pal.glass
+const lit = sw[G.brightest].hex
+const underGlass = mix(lit, G.underGlass * 100, sw.fundo.hex)
+let glassPct = G.surface
+const glassOn = (p) => mix(sw.principal.hex, p, underGlass)
+const glassOk = (p) => ratio(resolved.text, glassOn(p)) >= 4.5 && ratio(resolved['text-2'], glassOn(p)) >= 4.5
+while (!glassOk(glassPct) && glassPct < 95) glassPct = Math.min(95, glassPct + 10)
+G.resolved = glassPct
+
 const out = `/*
  * GERADO por scripts/build-tokens.mjs a partir de src/theme/palette.json. Não edite à mão: rode \`npm run tokens\`.
  * Fonte única de cor: ${pal.source} (pixels reais). Só tema escuro.
@@ -127,7 +138,8 @@ ${css.join('\n')}
   --line-strong: var(--border);
   --bracket: color-mix(in srgb, var(--primary) 60%, transparent); /* colchetes de canto */
   --hover-border: color-mix(in srgb, var(--primary) 50%, transparent);
-  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass: color-mix(in srgb, var(--surface) ${glassPct}%, transparent); /* cards de vidro: partículas passam atrás (pior caso AA conferido no build) */
+  --glass-blur: ${G.blur}px;
   --glass-border: var(--border);
   --link-hover: var(--cta); /* hover/foco de links de texto (coral); botões preenchidos usam --cta-hover */
   --focus: var(--primary);
@@ -174,6 +186,16 @@ const pairs = [
   ['--success / --bg', R.success, R.bg, 4.5],
   ['--error / --bg', R.error, R.bg, 4.5],
 ]
+const underText = mix(lit, G.underText * 100, sw.fundo.hex)
+pairs.push(
+  [`--text / vidro ${glassPct}% + partícula ${G.underGlass}`, R.text, glassOn(glassPct), 4.5],
+  [`--text-2 / vidro ${glassPct}% + partícula ${G.underGlass}`, R['text-2'], glassOn(glassPct), 4.5],
+  [`--text / partícula ${G.underText} (texto solto)`, R.text, underText, 4.5],
+  [`--text-2 / partícula ${G.underText} (texto solto)`, R['text-2'], underText, 4.5],
+  [`--text-muted / partícula ${G.underText} (texto solto)`, R['text-muted'], underText, 4.5],
+)
+console.log(`
+vidro: --surface ${G.surface}% -> ${glassPct}% (pior caso: ${G.brightest} a ${G.underGlass} atrás)`)
 let fail = 0
 console.log('\ncontraste')
 for (const [n, a, b, min] of pairs) {

@@ -9,6 +9,7 @@
  */
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { SCROLL } from '../config/scroll'
 
 /** Defasagem de cada letra numa linha de 1 s (V e O atrasam 40 ms / 80 ms). */
 const DELAY = [0, 0.04, 0.08]
@@ -118,7 +119,7 @@ export function initWordmark() {
     p: 1,
     ease: 'none',
     onUpdate: apply,
-    scrollTrigger: { trigger: hero, start: 'top top', end: () => `+=${innerHeight * 0.9}`, scrub: true },
+    scrollTrigger: { trigger: hero, start: 'top top', end: () => `+=${innerHeight * 0.9 * SCROLL.pinDistanceMultiplier}`, scrub: SCROLL.scrubSmoothing },
   })
   ScrollTrigger.addEventListener('refresh', measure)
   measure()

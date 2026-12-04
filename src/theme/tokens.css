@@ -50,7 +50,8 @@
   --line-strong: var(--border);
   --bracket: color-mix(in srgb, var(--primary) 60%, transparent); /* colchetes de canto */
   --hover-border: color-mix(in srgb, var(--primary) 50%, transparent);
-  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 80%, transparent); /* cards de vidro: partículas passam atrás (pior caso AA conferido no build) */
+  --glass-blur: 12px;
   --glass-border: var(--border);
   --link-hover: var(--cta); /* hover/foco de links de texto (coral); botões preenchidos usam --cta-hover */
   --focus: var(--primary);

@@ -7,10 +7,12 @@ import './styles/demos.css'
 import './styles/select.css'
 import './styles/polish.css'
 import './styles/sections.css'
+import './styles/button.css'
 
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
+import { SCROLL, easeInOutCubic } from './config/scroll'
 
 import { initMenu, initCursor, initRollLinks } from './modules/chrome'
 import { renderArt, initInteractive, initSections, splitWords, blurIn, blurOut } from './modules/sections'
@@ -19,6 +21,7 @@ import { initModules, initCalculator, initLeadForm, setLeadCelebration } from '.
 import { copy, fill } from './content/copy'
 import { initWordmark } from './modules/wordmark'
 import { initSelects } from './modules/select'
+import { initButtons } from './modules/button'
 import type { Particles } from './modules/particles'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -29,6 +32,10 @@ const motionOk = root.classList.contains('motion-ok')
 /* ---------- Desenhos e links (valem também sem movimento) ---------- */
 renderArt()
 initRollLinks(motionOk)
+// Cursor customizado também com movimento reduzido (sem lerp e sem transição); só com mouse.
+initCursor(motionOk)
+// Botão primário: preenchimento circular a partir do ponto de entrada do mouse (src/styles/button.css).
+initButtons()
 
 /* ---------- Demos já existentes (lógica original) ---------- */
 initDemo()
@@ -41,7 +48,8 @@ initSelects()
 /* ---------- Smooth scroll: Lenis no ticker do GSAP ---------- */
 let lenis: Lenis | null = null
 if (motionOk) {
-  lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true })
+  // Números em src/config/scroll.ts. syncTouch false: no toque fica a rolagem nativa.
+  lenis = new Lenis({ lerp: SCROLL.lerp, wheelMultiplier: SCROLL.wheelMultiplier, touchMultiplier: SCROLL.touchMultiplier, syncTouch: false, smoothWheel: true, infinite: false })
   lenis.on('scroll', ScrollTrigger.update)
   gsap.ticker.add((time) => lenis!.raf(time * 1000))
   gsap.ticker.lagSmoothing(0)
@@ -49,7 +57,7 @@ if (motionOk) {
 }
 
 function scrollTo(target: HTMLElement | number) {
-  if (lenis) lenis.scrollTo(target, { duration: 1.6 })
+  if (lenis) lenis.scrollTo(target, { duration: SCROLL.anchorDuration, easing: easeInOutCubic })
   else if (typeof target === 'number') window.scrollTo({ top: target })
   else target.scrollIntoView()
 }
@@ -107,12 +115,11 @@ if (!motionOk) {
   // O preloader usa a mesma cena: começa a carregar já.
   const cubeReady = loadCube({})
   let cube: Particles | null = null
-  initCursor()
   initSections(hubSt)
   const wordmark = initWordmark()
 
   // Scroll no hero: textos esmaecem com blur enquanto o wordmark converge (as partículas leem o scroll sozinhas).
-  gsap.fromTo('.hero-copy, .hero-contact', { y: 0, opacity: 1, filter: 'blur(0px)' }, { y: -60, opacity: 0, filter: 'blur(12px)', ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.hero', start: 'top top', end: '55% top', scrub: true } })
+  gsap.fromTo('.hero-copy, .hero-contact', { y: 0, opacity: 1, filter: 'blur(0px)' }, { y: -60, opacity: 0, filter: 'blur(12px)', ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.hero', start: 'top top', end: '55% top', scrub: SCROLL.scrubSmoothing } })
 
   // Headline troca de frase sozinha (blur/fade palavra por palavra).
   const phrases = [...document.querySelectorAll<HTMLElement>('.hero-phrase')]

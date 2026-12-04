@@ -733,3 +733,18 @@ textarea:focus-visible {
 .text-link:focus-visible {
   color: var(--link-hover);
 }
+
+/* ---------- Vidro: cards e painéis translúcidos ----------
+   As partículas (canvas fixo atrás) passam por trás do vidro, borradas, sem competir com o texto.
+   --glass sai do build de tokens já com o pior caso AA conferido (fundo + partícula mais clara a alpha máximo). */
+.pcard,
+.hub-card,
+.ben,
+.mod,
+.frame,
+.calc-result {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}

@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { copy, shown } from '../content/copy'
 import { radialCube } from './iso'
 import { scramble } from './chrome'
+import { SCROLL } from '../config/scroll'
 
 const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!
 const $$ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => [...root.querySelectorAll<T>(s)]
@@ -213,7 +214,7 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
         yPercent: -6,
         '--dim': 0.65,
         ease: 'none',
-        scrollTrigger: { trigger: card, start: 'top bottom', end: () => `top ${parseFloat(getComputedStyle(card).top) || 0}px`, scrub: true, invalidateOnRefresh: true },
+        scrollTrigger: { trigger: card, start: 'top bottom', end: () => `top ${parseFloat(getComputedStyle(card).top) || 0}px`, scrub: SCROLL.scrubSmoothing, invalidateOnRefresh: true },
       })
     })
   })
@@ -243,8 +244,8 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
       trigger: hubPin,
       pin: true,
       start: () => `top+=${offset()} top`,
-      // Duração pelo conteúdo: ~0.6 viewport por item da mandala.
-      end: () => `+=${innerHeight * 0.6 * HUB_N}`,
+      // Duração pelo conteúdo: ~0.6 viewport por item da mandala (× pinDistanceMultiplier).
+      end: () => `+=${innerHeight * 0.6 * HUB_N * SCROLL.pinDistanceMultiplier}`,
       anticipatePin: 1,
       invalidateOnRefresh: true,
       onUpdate: (self) => setHub(Math.min(HUB_N - 1, Math.floor(self.progress * HUB_N))),
@@ -266,7 +267,7 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
       trigger: '.proc-pin',
       pin: true,
       start: 'top top',
-      end: () => `+=${innerHeight * 0.75 * steps.length}`,
+      end: () => `+=${innerHeight * 0.75 * steps.length * SCROLL.pinDistanceMultiplier}`,
       anticipatePin: 1,
       invalidateOnRefresh: true,
       onUpdate: (self) => {
@@ -282,7 +283,7 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
   })
 
   /* CTA: raios abrem com o scroll e o título faz decode ao entrar. */
-  gsap.fromTo('.cta-rays', { scale: 0.6, opacity: 0 }, { scale: 1.1, opacity: 1, ease: 'none', scrollTrigger: { trigger: '.cta', start: 'top bottom', end: 'bottom top', scrub: true } })
+  gsap.fromTo('.cta-rays', { scale: 0.6, opacity: 0 }, { scale: 1.1, opacity: 1, ease: 'none', scrollTrigger: { trigger: '.cta', start: 'top bottom', end: 'bottom top', scrub: SCROLL.scrubSmoothing } })
   // Título em duas cores: cada parte (.t1 / .t2) faz o próprio decode.
   const ctaParts = $$('.cta-scramble')
   const ctaTexts = ctaParts.map((el) => el.textContent!.trim())
@@ -307,7 +308,7 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
     const to = layers[el.dataset.bg as keyof typeof layers]
     if (from === to) return
     gsap
-      .timeline({ scrollTrigger: { trigger: el, start: 'top 85%', end: 'top 15%', scrub: true } })
+      .timeline({ scrollTrigger: { trigger: el, start: 'top 85%', end: 'top 15%', scrub: SCROLL.scrubSmoothing } })
       .fromTo(to, { opacity: 0 }, { opacity: 1, ease: 'none', immediateRender: false }, 0)
       .fromTo(from, { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false }, 0)
   })

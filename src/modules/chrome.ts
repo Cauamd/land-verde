@@ -72,38 +72,80 @@ export function initMenu(onNavigate: () => void) {
   })
 }
 
-/** Cursor: ponto que segue com lerp; vira anel --primary em links e botões. */
-export function initCursor() {
+/** Clicáveis: a bolinha cresce e inverte o que está por baixo (mix-blend-mode). */
+const CURSOR_HOVER = 'a, button, [role="button"], [role="option"], summary, label, input[type="range"], select, .card-clickable, [data-cursor="hover"]'
+/** Campos de texto: bolinha menor, deslocada para não cobrir o caret. */
+const CURSOR_TEXT = 'textarea, [contenteditable="true"], input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="file"])'
+
+/**
+ * Cursor: uma bolinha (#cursor) no lugar do cursor do sistema, só com mouse (hover + pointer fine; no toque nada é criado).
+ * Segue o mouse com lerp 0.2 por quadro (sem lerp e sem transição com movimento reduzido); cor, tamanhos e blend em tokens
+ * (--cursor-*, main.css). As partículas leem o ponteiro pelos próprios eventos, não por este elemento.
+ */
+export function initCursor(motion: boolean) {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return
-  const cursor = document.querySelector<HTMLElement>('.cursor')!
+  const cursor = document.createElement('div')
+  cursor.id = 'cursor'
+  cursor.setAttribute('aria-hidden', 'true')
+  document.body.append(cursor)
   document.documentElement.classList.add('has-cursor')
-  const pos = { x: -100, y: -100, tx: -100, ty: -100 }
+
+  const pos = { x: 0, y: 0, tx: 0, ty: 0, s: 1, ts: 1 }
+  let seen = false
+  let mode = ''
+  const setMode = (t: Element | null) => {
+    const m = !t ? '' : t.closest(CURSOR_TEXT) ? 'text' : t.closest(CURSOR_HOVER) ? 'hover' : ''
+    if (m === mode) return
+    mode = m
+    cursor.classList.toggle('is-hover', m === 'hover')
+    cursor.classList.toggle('is-text', m === 'text')
+  }
+
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return
     pos.tx = e.clientX
     pos.ty = e.clientY
-    if (!cursor.classList.contains('is-visible')) {
+    if (!seen) {
+      seen = true
       pos.x = pos.tx
       pos.y = pos.ty
-      cursor.classList.add('is-visible')
     }
+    cursor.classList.add('is-visible')
   })
-  gsap.ticker.add(() => {
-    pos.x += (pos.tx - pos.x) * 0.2
-    pos.y += (pos.ty - pos.y) * 0.2
-    cursor.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`
+  // Delegação: vale para elementos criados depois (opções do select, modais).
+  document.addEventListener('mouseover', (e) => setMode(e.target as Element))
+  document.addEventListener('mouseout', (e) => {
+    if (!e.relatedTarget) cursor.classList.remove('is-visible') // saiu da janela
   })
-  // Com data-cursor, o cursor vira um disco --primary com rótulo ("Começar").
-  const label = cursor.querySelector<HTMLElement>('.cursor-label')!
-  document.addEventListener('pointerover', (e) => {
-    const t = e.target as HTMLElement
-    const text = t.closest<HTMLElement>('[data-cursor]')?.dataset.cursor ?? ''
-    label.textContent = text
-    cursor.classList.toggle('is-label', !!text)
-    cursor.classList.toggle('is-link', !text && !!t.closest('a, button, input, select, label'))
-  })
-  document.documentElement.addEventListener('pointerleave', () => cursor.classList.remove('is-visible'))
+  document.documentElement.addEventListener('mouseleave', () => cursor.classList.remove('is-visible'))
+  document.documentElement.addEventListener('mouseenter', () => seen && cursor.classList.add('is-visible'))
+  window.addEventListener('mousedown', () => (pos.ts = 0.85))
+  window.addEventListener('mouseup', () => (pos.ts = 1))
+  // Scroll com o mouse parado: o que passa por baixo também liga o hover (a cada ~100 ms).
+  let lastCheck = 0
+  window.addEventListener(
+    'scroll',
+    () => {
+      const now = performance.now()
+      if (!seen || now - lastCheck < 100) return
+      lastCheck = now
+      setMode(document.elementFromPoint(pos.tx, pos.ty))
+    },
+    { passive: true },
+  )
+  window.addEventListener('scrollend', () => seen && setMode(document.elementFromPoint(pos.tx, pos.ty)))
 
+  const k = motion ? 0.2 : 1
+  const loop = () => {
+    pos.x += (pos.tx - pos.x) * k
+    pos.y += (pos.ty - pos.y) * k
+    pos.s += (pos.ts - pos.s) * (motion ? 0.3 : 1)
+    cursor.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -50%) scale(${pos.s})`
+    requestAnimationFrame(loop)
+  }
+  requestAnimationFrame(loop)
+
+  if (!motion) return
   // Elementos magnéticos: puxam para o cursor (só transform).
   document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach((el) => {
     const x = gsap.quickTo(el, 'x', { duration: 0.4, ease: 'power3.out' })

@@ -49,7 +49,7 @@
     "pulse": "lavanda-clara",
     "hotMix": 0.5,
     "coolA": "lavanda-decorativa",
-    "coolB": "principal",
+    "coolB": "lavanda-suave",
     "fringeA": "coral",
     "fringeB": "lavanda-decorativa",
     "glow": "coral",
@@ -57,7 +57,16 @@
     "halo": "principal",
     "haloAlpha": 0.35,
     "calm": "lavanda-suave",
-    "warmOutside": 0.3
+    "warmOutside": 0.4
+  },
+  "glass": {
+    "surface": 60,
+    "blur": 12,
+    "underGlass": 0.6,
+    "underText": 0.25,
+    "brightest": "lavanda-clara",
+    "note": "Vidro dos cards: --surface a surface% + blur(blur px). underGlass/underText = alpha máximo das partículas atrás do vidro / de texto solto (lido pelo WebGL). build-tokens sobe o vidro +10% até --text e --text-2 passarem AA (4.5:1) sobre fundo + partícula mais clara (brightest) a alpha máximo.",
+    "resolved": 80
   },
   "tokens": {
     "bg": "#0a0c1e",

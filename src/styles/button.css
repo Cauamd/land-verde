@@ -1,0 +1,80 @@
+/*
+ * Botão primário (.btn-primary, coral): no hover um círculo --btn-hover-fill nasce no ponto em que o ponteiro entrou
+ * e cobre o botão; ao sair, encolhe até o ponto de saída. O JS (src/modules/button.ts) grava --x/--y (centro),
+ * --r-max (até o canto mais distante) e a classe .is-fill. Só o raio (--btn-r) anima; o centro troca na hora.
+ * Trocar o branco (--text da paleta) por outro: só --btn-hover-fill.
+ */
+:root {
+  --btn-hover-fill: var(--text);
+  --btn-enter-duration: 600ms;
+  --btn-leave-duration: 500ms;
+  --btn-ease: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@property --btn-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  /* Fundo coral só até a borda (transparente): o branco cobre tudo, sem fio coral em volta. */
+  background-clip: padding-box;
+  transition: color 300ms var(--btn-ease);
+}
+/* Abaixo do texto, acima do fundo coral (z-index -1 dentro do isolation). */
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--btn-hover-fill);
+  clip-path: circle(var(--btn-r) at var(--x, 50%) var(--y, 50%));
+  pointer-events: none;
+  transition: --btn-r var(--btn-leave-duration) var(--btn-ease);
+}
+.btn-primary.is-fill::before {
+  --btn-r: var(--r-max, 0px);
+  transition-duration: var(--btn-enter-duration);
+}
+/* Saída com o botão já coberto: começa do raio que cobre a partir do ponto de saída (sem salto). */
+.btn-primary.is-snap::before {
+  transition: none;
+}
+.btn-primary:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+/* Teclado: preenche a partir do centro. */
+.btn-primary:focus-visible:not(.is-fill)::before {
+  --btn-r: var(--r-center, 0px);
+  clip-path: circle(var(--btn-r) at 50% 50%);
+  transition-duration: var(--btn-enter-duration);
+}
+/* Desabilitado/carregando: sem preenchimento. */
+.btn-primary:is([disabled], [aria-disabled='true'], .is-loading)::before {
+  --btn-r: 0px !important;
+}
+
+/* Toque: sem hover; ao tocar fica branco na hora e assim fica por 150 ms. */
+@media (hover: none) {
+  .btn-primary::before {
+    transition: --btn-r 0s linear 150ms;
+  }
+  .btn-primary:active::before {
+    --btn-r: 200vmax;
+    transition: none;
+  }
+}
+
+/* Movimento reduzido: troca instantânea, sem círculo animado. */
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::before,
+  .btn-primary.is-fill::before,
+  .btn-primary:focus-visible:not(.is-fill)::before {
+    transition: none;
+  }
+}

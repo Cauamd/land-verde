@@ -44,11 +44,6 @@
   color: var(--on-cta);
 }
 
-.btn-primary:hover {
-  background: var(--cta-hover);
-  box-shadow: 0 0 40px -6px color-mix(in srgb, var(--primary) 55%, transparent);
-}
-
 .btn-dark {
   background: var(--bg);
   color: var(--text);
@@ -979,9 +974,6 @@
 .btn-primary {
   background: var(--cta);
   color: var(--on-cta);
-}
-.btn-primary:hover {
-  background: var(--cta-hover);
 }
 .btn-ghost {
   background: transparent;
