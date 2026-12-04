@@ -1,0 +1,9 @@
+# Fora do upload para a Vercel (não fazem parte do site)
+/land-verde
+/reference
+/dist
+*.mp4
+*.jpg
+*.jpeg
+.claude
+.vscode
