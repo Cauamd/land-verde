@@ -41,8 +41,10 @@ import palette from '../theme/palette.json'
 
 /* ---------- Física (conferida contra o vídeo de referência) ---------- */
 const PHYS = { k: 3.0, damp: 0.92, rep: 3.0, imp: 2.5, drag: 5.0, curl: 3.0, decay: 0.45, vmax: 3.0 }
-const CAM_Z = 10
-const FOV = 35
+/* Câmera mais longe com FOV menor: o plano z = 0 cobre a mesma área de antes (meia altura 10·tan 17.5°),
+   com menos perspectiva (o cubo do hero gira sem o centro aparente oscilar). */
+const CAM_Z = 18
+const FOV = (2 * Math.atan((10 * Math.tan((17.5 * Math.PI) / 180)) / CAM_Z) * 180) / Math.PI
 const MAX_RECTS = 8
 const MAX_CALM = 4
 const SPARKS = 48
@@ -102,6 +104,25 @@ vec3 homeOf(vec2 uv, float h, out float e){
   e=morphE(h);
   return mix(targetOf(texture2D(tA,uv),uMatA,uSparkA,uGrowA,h), targetOf(texture2D(tB,uv),uMatB,uSparkB,uGrowB,h), e);
 }
+// Alvo extra "check" (OK do formulário): texel de tC = (f ao longo do traço 0..1, desvio normal -1..1, z, alpha).
+// Traço curto descendo (K0->K1) e longo subindo (K1->K2). A caneta uPen anda 0->1: partícula com f < caneta fica no
+// seu ponto; as logo à frente dela se juntam na ponta (cabeça brilhante), as demais seguem a forma atual.
+uniform sampler2D tC;
+uniform vec4 uChk; // xy: centro (mundo), z: tamanho, w: respiração
+uniform float uChkOn, uPen, uBurst;
+const vec2 K0=vec2(-0.40,0.04), K1=vec2(-0.13,-0.26), K2=vec2(0.42,0.36);
+const float KS=${(0.4036 / 1.2324).toFixed(4)}; // fração do comprimento no traço curto
+vec2 chkAt(float f, out vec2 n){
+  vec2 a=f<KS?K0:K1, b=f<KS?K1:K2;
+  float t=f<KS?f/KS:(f-KS)/(1.0-KS);
+  vec2 d=normalize(b-a); n=vec2(-d.y,d.x);
+  return mix(a,b,clamp(t,0.0,1.0));
+}
+float chkE(vec4 C){ return uChkOn*smoothstep(-0.12,0.02,uPen-C.x); }
+vec3 chkHome(vec4 C){
+  vec2 n; vec2 q=chkAt(min(C.x,max(uPen,0.0)),n);
+  return vec3(uChk.xy+(q+n*C.y*0.035)*uChk.z*uChk.w, C.z);
+}
 `
 
 const VEL_FRAG = /* glsl */ `
@@ -122,6 +143,8 @@ void main(){
   float h=hash(uv);
   float e;
   vec3 home=homeOf(uv,h,e);
+  vec4 C=texture2D(tC,uv); float ec=chkE(C);
+  home=mix(home,chkHome(C),ec);
   float turb=4.0*e*(1.0-e)*uDissolve; // pico no meio da transição
   vec3 v=V.xyz; float dist=V.w;
 
@@ -156,9 +179,11 @@ void main(){
   }
 
   float dd=max(max(dist,turb),uScatter*(0.4+0.6*h));
+  dd=max(dd,uBurst*(0.4+0.6*h)); // dissolução do check: mola fraca + curl
   float k=uK*mix(1.0,0.12,smoothstep(0.0,1.0,dd));
   // Longe do alvo (troca de forma) puxa mais forte; perto mantém a mola do vídeo de referência.
   k*=1.0+5.0*smoothstep(0.05,0.8,length(home-p));
+  k*=1.0+2.0*ec; // check: segue a caneta de perto
   vec3 drift=0.004*vec3(sin(uTime*0.7+h*40.0),cos(uTime*0.6+h*30.0),sin(uTime*0.5+h*20.0));
   v+=(home+drift-p)*k*uDt;
   if(dd>0.002) v+=curl(p*1.3+vec3(0.0,0.0,uTime*0.2))*dd*uCurl*uDt;
@@ -204,11 +229,14 @@ attribute vec4 aInfo; // x: mistura com o brilho (0..glintMax), y: brilho, z: 1 
 uniform sampler2D tPos, tVel;
 uniform float uDpr, uGlow, uFlash, uAspect, uOpA, uOpB, uKeep, uStatic, uCA, uTrans, uWarm, uHotMix;
 uniform vec3 cBase, cGlint, cSparkA, cSparkB, cPulse, cCoolA, cCoolB;
-varying vec3 vCol; varying float vAlpha, vSize, vOff, vTotal; varying vec2 vDir;
+uniform float uChkGlow;
+varying vec3 vCol; varying float vAlpha, vSize, vOff, vTotal, vChk; varying vec2 vDir;
 ${NOISE}
 ${TARGET}
 void main(){
   float h=hash(aRef);
+  vec4 C=texture2D(tC,aRef); float ec=uStatic>0.5?0.0:chkE(C);
+  vChk=ec;
   vec4 TA=texture2D(tA,aRef), TB=texture2D(tB,aRef);
   float e=morphE(h);
   float aA=min(TA.w,1.0)*uOpA, aB=min(TB.w,1.0)*uOpB;
@@ -220,7 +248,7 @@ void main(){
     a=first?aA*(1.0-uT*2.0):aB*(uT*2.0-1.0);
   } else {
     p=texture2D(tPos,aRef).xyz;
-    a=mix(aA,aB,e);
+    a=mix(mix(aA,aB,e),C.w,ec);
   }
   if(a<0.004||h>uKeep){ gl_Position=vec4(2.0,2.0,2.0,1.0); gl_PointSize=0.0; return; }
   float speed=length(texture2D(tVel,aRef).xyz)*(1.0-uStatic);
@@ -246,6 +274,9 @@ void main(){
   // Perturbada (cursor, scroll, transição): esquenta para coral mais claro e volta ao assentar.
   col=mix(col,mix(cBase,cGlint,uHotMix),smoothstep(0.25,1.6,speed));
   col=mix(col,cPulse,uGlow*0.45); // pulso do CTA em lavanda clara
+  // Check: coral com brilho; poucas faíscas lavanda; pulso de glow ao fechar.
+  vec3 cc=aInfo.z>0.5&&fract(h*7.0)<0.4?mix(cSparkA,cSparkB,step(0.5,fract(h*13.0))):mix(cBase,cGlint,aInfo.x*0.5);
+  col=mix(col,cc*(1.0+0.3*uChkGlow),ec);
   vCol=col;
   vAlpha=(spark?1.0:a*aInfo.y)*mix(1.0,0.35,depth);
 }
@@ -258,7 +289,7 @@ uniform float uFeather, uCalmR;
 uniform vec4 uCalmPx[${MAX_CALM}];
 uniform int uCalmCount;
 uniform vec3 cFringeA, cFringeB, cCalm;
-varying vec3 vCol; varying float vAlpha, vSize, vOff, vTotal; varying vec2 vDir;
+varying vec3 vCol; varying float vAlpha, vSize, vOff, vTotal, vChk; varying vec2 vDir;
 void main(){
   vec2 c=(gl_PointCoord-0.5)*vTotal; c.y=-c.y;
   float r=vSize*0.5;
@@ -283,6 +314,7 @@ void main(){
     vec2 q=max(max(R.xy-fc,fc-R.zw),0.0);
     calm=max(calm,1.0-smoothstep(0.0,uCalmR,length(q)));
   }
+  calm*=1.0-vChk; // o check fica coral mesmo perto do botão
   vec3 col=vCol*m+cFringeA*a*0.35+cFringeB*b*0.35;
   float L=dot(col,vec3(0.2126,0.7152,0.0722)), Lc=dot(cCalm,vec3(0.2126,0.7152,0.0722));
   col=mix(col,cCalm*(L/Lc),calm*0.8);
@@ -588,6 +620,8 @@ export type Particles = {
   intro(duration: number, onProgress?: (p: number) => void): Promise<void>
   skip(): void
   pulse(): void
+  /** OK do formulário: dissolve -> check coral (se result for true; onDrawn quando fecha) -> volta ao cubo. Resolve com result. */
+  celebrate(result: Promise<boolean>, onDrawn: () => void): Promise<boolean>
 }
 
 export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: boolean } = {}): Promise<Particles | null> {
@@ -639,6 +673,11 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     uSparkB: { value: new Vector3() },
     uGrowA: { value: new Vector2(1, 0) },
     uGrowB: { value: new Vector2(1, 0) },
+    tC: { value: blank() },
+    uChk: { value: new Vector4(0, 0, 1, 1) },
+    uChkOn: { value: 0 },
+    uPen: { value: 0 },
+    uBurst: { value: 0 },
   }
   const rects = Array.from({ length: MAX_RECTS }, () => new Vector4())
   const rectsPx = Array.from({ length: MAX_RECTS }, () => new Vector4())
@@ -699,6 +738,7 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     uStatic: { value: still ? 1 : 0 },
     uCA: { value: 1 },
     uTrans: { value: 0 },
+    uChkGlow: { value: 0 },
     uWarm: { value: 1 },
     uHotMix: { value: PC.hotMix },
     uRectsPx: { value: rectsPx },
@@ -814,11 +854,16 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
   /* ---------- Matrizes das formas de objeto ---------- */
   let time = 0
   let spin = 0.6
-  let tiltX = 0.42
+  /** Inclinação do cubo do hero: ~15° em X; parallax do mouse ±3° (HERO_TILT / HERO_PARALLAX). */
+  const HERO_TILT = 0.26
+  const HERO_PARALLAX = 0.052
+  let tiltX = HERO_TILT
   let tiltY = 0
   let buildRot = 0.6
   let pulseT = -1
   let pulseScale = 1
+  /** Sequência do check: on (alvo check ligado), pen (caneta 0..1), burst (dissolução), glow (pulso ao fechar), seq (mouse/velocidade). */
+  const chk = { on: 0, pen: -0.15, burst: 0, glow: 0, seq: 0 }
   const q = new Quaternion()
   const eul = new Euler()
   const sv = new Vector3()
@@ -896,6 +941,7 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
   const prevHit = new Vector3()
   const mVel = new Vector3()
   const tmp = new Vector3()
+  const tmp2 = new Vector2()
   const vp = new Matrix4()
   let lastScroll = scrollY
   let scrollV = 0
@@ -948,12 +994,22 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
       if (pulseT >= 1) pulseT = -1
     }
 
+    // Check do formulário: uniforms da sequência; respiração leve enquanto está montado
+    target.uChkOn.value = chk.on
+    target.uPen.value = chk.pen
+    target.uBurst.value = chk.burst
+    target.uChk.value.w = 1 + 0.018 * Math.sin(time * 3.2) * chk.on
+    ptU.uChkGlow.value = chk.glow
+
     // Cubo do hero: rotação lenta + inclinação pelo mouse; cubo fino gira para a face do item ativo
     const heroMix = st.A === 0 ? 1 - tMix : 0
     mouse.on += ((mouse.inside && ready ? 1 : 0) - mouse.on) * Math.min(1, dt * 6)
     spin += dt * 0.15
-    tiltX += (0.42 - mouse.ny * 0.18 * mouse.on * heroMix - tiltX) * Math.min(1, dt * 3)
-    tiltY += (mouse.nx * 0.3 * mouse.on * heroMix - tiltY) * Math.min(1, dt * 3)
+    tiltX += (HERO_TILT - mouse.ny * HERO_PARALLAX * mouse.on * heroMix - tiltX) * Math.min(1, dt * 3)
+    tiltY += (mouse.nx * HERO_PARALLAX * mouse.on * heroMix - tiltY) * Math.min(1, dt * 3)
+    // Glow atrás do cubo do hero mais discreto (~12% coral, ~14% halo indigo) para não competir com as letras.
+    fu.uGlowA.value = PC.glowAlpha * (1 - 0.4 * heroMix)
+    fu.uHaloA.value = PC.haloAlpha * (1 - 0.6 * heroMix)
     buildRot += (0.6 + steps.build * (Math.PI / 2) - buildRot) * Math.min(1, dt * 2.5)
     matFor(A, target.uMatA.value)
     matFor(B, target.uMatB.value)
@@ -978,8 +1034,13 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     fu.uGlowAmt.value = Math.min(1, mix(A.cfg.bloom, B.cfg.bloom, 0) / 0.25)
     const gp = st.A === st.B || tMix < 0.5 ? A.built.center : B.built.center
     fu.uGlowPos.value.set(gp.x / view.hw / 2 + 0.5, gp.y / view.hh / 2 + 0.5)
+    if (chk.on > 0) {
+      const c = target.uChk.value
+      fu.uGlowPos.value.lerp(tmp2.set(c.x / view.hw / 2 + 0.5, c.y / view.hh / 2 + 0.5), chk.on)
+      fu.uGlowAmt.value = Math.max(fu.uGlowAmt.value, chk.on) * (1 + 0.5 * chk.glow)
+    }
     if (bloom) {
-      bloom.strength = mix(A.cfg.bloom, B.cfg.bloom, 0)
+      bloom.strength = mix(A.cfg.bloom, B.cfg.bloom, 0) + 0.2 * chk.glow * chk.on
       bloom.enabled = bloom.strength > 0.01
     }
     vu.uRadius.value = mix(A.cfg.mouse, B.cfg.mouse, 0.55)
@@ -1021,7 +1082,9 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     vu.uRayO.value.copy(o)
     vu.uRayD.value.copy(d)
     vu.uMouseVel.value.copy(mVel).clampLength(0, 6)
-    vu.uMouseOn.value = mouse.on
+    // Durante o check a repulsão quase desliga (não quebra o desenho) e a velocidade máxima sobe (segue a caneta).
+    vu.uMouseOn.value = mouse.on * (1 - 0.9 * chk.seq)
+    vu.uVmax.value = PHYS.vmax * (1 + 1.5 * chk.seq)
     vu.uMouseSpeed.value = Math.min(mVel.length(), 6)
 
     scatter += (scrollV - scatter) * Math.min(1, dt * 4)
@@ -1033,6 +1096,39 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     ptU.tPos.value = gpu.getCurrentRenderTarget(posVar).texture
     ptU.tVel.value = gpu.getCurrentRenderTarget(velVar).texture
     composer.render(dt)
+  }
+
+  /** Alvo check: ordena as partículas pela posição x do cubo final (rotação atual) e dá a cada uma um f ao longo do traço. */
+  function buildCheck() {
+    const cta = profiles.find((p, i) => i > 0 && p.cfg.shape === 'cube') ?? profiles[0]
+    const b = cta.built
+    const src = b.pts
+    const cs = Math.cos(spin)
+    const sn = Math.sin(spin)
+    const key = new Float32Array(N)
+    for (let i = 0; i < N; i++) key[i] = src[i * 4] * cs + src[i * 4 + 2] * sn - src[i * 4 + 1] * 0.15
+    const idx = Array.from({ length: N }, (_, i) => i).sort((p, q) => key[p] - key[q])
+    const tex = target.tC.value
+    const d = tex.image.data as Float32Array
+    const r = makeRnd(23)
+    const share = mobile ? 0.7 : 0.45 // fração visível no check (o resto some no caminho)
+    idx.forEach((texel, rank) => {
+      const off = (r() + r() + r() - 1.5) / 1.5
+      d.set([rank / (N - 1), off, (r() - 0.5) * 0.12, r() < share ? 0.6 + 0.4 * r() : 0], texel * 4)
+    })
+    tex.needsUpdate = true
+    // Desktop: no lugar do cubo, ao lado do formulário. Mobile: grande, acima do formulário.
+    if (mobile) target.uChk.value.set(0, wY(view, view.H * 0.25), 0.62 * view.W * view.px, 1)
+    else target.uChk.value.set(b.center.x, b.center.y, b.size * 1.3, 1)
+  }
+  const tweenChk = (vars: gsap.TweenVars) => new Promise<void>((r) => void gsap.to(chk, { ...vars, onComplete: () => r() }))
+  const waitS = (s: number) => new Promise<void>((r) => void gsap.delayedCall(s, r))
+  /** Solta o check (curl) e reforma o cubo com pulso suave. */
+  async function releaseCheck() {
+    await tweenChk({ burst: 1, duration: 0.3, ease: 'power2.out' })
+    await tweenChk({ on: 0, duration: 0.55, ease: 'power2.inOut' })
+    pulseT = 0
+    await tweenChk({ burst: 0, seq: 0, glow: 0, duration: 0.7, ease: 'power2.out' })
   }
 
   let last = 0
@@ -1093,6 +1189,29 @@ export async function initParticles(canvas: HTMLCanvasElement, opts: { static?: 
     },
     pulse() {
       if (!still) pulseT = 0
+    },
+    async celebrate(result, onDrawn) {
+      if (still || !ready) return result
+      gsap.killTweensOf(chk)
+      buildCheck()
+      chk.pen = -0.15
+      // 1. Partículas do cubo se soltam (~0.5 s); o envio corre em paralelo.
+      await tweenChk({ burst: 1, seq: 1, duration: 0.5, ease: 'power2.out' })
+      const ok = await result
+      if (!ok) {
+        await releaseCheck()
+        return false
+      }
+      // 2. Traço: curto descendo, depois longo subindo (~0.9 s).
+      chk.on = 1
+      await tweenChk({ pen: 1.15, burst: 0, duration: 0.9, ease: 'power1.inOut' })
+      // 3. Fecha: pulso de glow; segura ~1.4 s enquanto o formulário mostra o sucesso.
+      onDrawn()
+      gsap.fromTo(chk, { glow: 1 }, { glow: 0, duration: 1.1, ease: 'power2.out' })
+      await waitS(1.4)
+      // 4. Dissolve de novo e volta ao cubo.
+      await releaseCheck()
+      return true
     },
   }
 }

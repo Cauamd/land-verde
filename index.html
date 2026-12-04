@@ -5,19 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0a0c1e" />
-    <title>{{name}}: vendas, estoque e caixa do seu MEI num lugar só</title>
-    <meta name="description" content="{{description}}" />
-    <link rel="canonical" href="{{url}}" />
+    <title>{{copy.meta.title}}</title>
+    <meta name="description" content="{{copy.meta.description}}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="{{name}}" />
-    <meta property="og:title" content="{{name}}: pare de perder dinheiro com planilha" />
-    <meta property="og:description" content="{{description}}" />
-    <meta property="og:url" content="{{url}}" />
-    <meta property="og:image" content="{{url}}{{ogImage}}" />
+    <meta property="og:title" content="{{copy.meta.ogTitle}}" />
+    <meta property="og:description" content="{{copy.meta.ogDescription}}" />
+    <!--render:headMeta-->
     <meta name="twitter:card" content="summary_large_image" />
+    <!--render:jsonLd-->
 
     <script>
       document.documentElement.classList.add('js')
@@ -25,7 +24,7 @@
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <a class="skip-link" href="#conteudo">{{copy.global.skipLink}}</a>
 
     <!-- Camadas globais: fundo animado, névoa, grão, cursor -->
     <div class="stage-bg" aria-hidden="true"><span class="bg-layer bg-dark"></span><span class="bg-layer bg-mid"></span><span class="bg-layer bg-deep"></span><span class="fog fog-1"></span><span class="fog fog-2"></span><span class="fog fog-3"></span></div>
@@ -37,62 +36,66 @@
     <div class="preloader">
       <p class="pre-count mono" aria-hidden="true"><span>000</span>%</p>
       <p class="pre-live visually-hidden" aria-live="polite"></p>
-      <button class="pre-skip mono" type="button" aria-label="Pular animação de abertura">Pular</button>
+      <button class="pre-skip mono" type="button" aria-label="{{copy.preloader.skipAria}}">{{copy.preloader.skip}}</button>
     </div>
 
     <header class="site-header">
-      <a href="#topo" class="brand" aria-label="{{name}}, voltar ao início">
+      <a href="#topo" class="brand" aria-label="{{copy.header.logoAria}}">
         <span class="brand-logo">{{logo}}</span>
-        <span class="brand-name">{{name}}<sup>®</sup></span>
+        <span class="brand-name" aria-hidden="true"><!--render:brandLetters--><sup>®</sup></span>
       </a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span></button>
-      <nav class="nav" aria-label="Principal"><ul><!--render:nav--></ul></nav>
+      <!-- Wordmark único: gigante no hero, converge (scroll) até as letras do logo acima e passa a ser o logo -->
+      <div class="wordmark" role="img" aria-label="{{name}}"><!--render:wordmarkLetters--></div>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="{{copy.global.menu}}"><span></span><span></span></button>
+      <nav class="nav" aria-label="{{copy.header.navAria}}"><ul><!--render:nav--></ul></nav>
       <!--render:cta:header-cta-->
     </header>
 
     <div class="menu" id="menu" hidden>
       <div class="menu-inner">
-        <p class="menu-label mono">Navegação</p>
+        <p class="menu-label mono">{{copy.global.menuNav}}</p>
         <ul class="menu-links"><!--render:nav--></ul>
-        <p class="menu-label mono">Contato</p>
+        <p class="menu-label mono">{{copy.global.menuContact}}</p>
         <ul class="menu-contact">
-          <li><a href="mailto:{{email}}" data-roll>{{email}}</a></li>
-          <li><a href="{{waUrl}}" target="_blank" rel="noopener" data-roll>WhatsApp {{whatsapp}}</a></li>
+          <li><!--render:waContact--></li>
+          <li><!--render:mailContact--></li>
         </ul>
       </div>
     </div>
 
     <main id="conteudo">
-      <!-- 1. HERO -->
-      <section class="hero" data-grid="edges" data-particles='{"shape":"cube","anchor":[0.64,0.41],"scale":0.34,"opacity":1,"warm":1,"bloom":0.25,"ca":1,"mouse":0.6,"m":{"anchor":[0.5,0.36],"scale":0.21}}' id="topo" data-bg="dark" aria-labelledby="hero-titulo">
+      <!-- 3. HERO -->
+      <section class="hero" data-particles='{"shape":"cube","anchor":[0.5,0.485],"scale":0.44,"opacity":1,"warm":1,"bloom":0.25,"ca":1,"mouse":0.6,"m":{"anchor":[0.5,0.49],"scale":0.29}}' id="topo" data-bg="dark" aria-labelledby="hero-titulo">
         <div class="hero-static" aria-hidden="true"></div>
         <div class="hero-shade" aria-hidden="true"></div>
         <div class="hero-copy">
-          <p class="eyebrow mono" data-hero-in>{{copy.hero.eyebrow}}</p>
-          <h1 id="hero-titulo" class="visually-hidden">{{name}}: gestão de vendas, estoque, fiado e caixa para MEI</h1>
-          <p class="hero-title" aria-hidden="true" data-particle-avoid="text"><!--render:heroPhrases--></p>
-          <p class="hero-sub" data-hero-in data-particle-avoid="text">{{copy.hero.sub}}</p>
+          <h1 id="hero-titulo" class="visually-hidden"><!--render:heroH1--></h1>
+          <p class="hero-title" aria-hidden="true"><!--render:heroPhrases--></p>
+          <p class="hero-sub" data-hero-in>{{copy.hero.sub}}</p>
+          <div class="hero-actions" data-hero-in><!--render:heroActions--></div>
         </div>
         <div class="hero-contact" data-hero-in>
-          <a href="mailto:{{email}}" class="mono" data-roll>{{email}}</a>
-          <a href="{{waUrl}}" target="_blank" rel="noopener" class="mono" data-roll>WhatsApp {{whatsapp}}</a>
+          <ul class="hero-proof mono"><!--render:heroProof--></ul>
+          <!--render:cta-->
+          <!--render:mailContact:mono-->
+          <!--render:waContact:mono-->
         </div>
       </section>
 
-      <!-- 2. A LACUNA -->
-      <section class="gap block" data-particles='{"shape":"cloud","opacity":0.3,"mouse":0.45}' data-bg="dark" aria-labelledby="lacuna-titulo">
+      <!-- 4. A LACUNA -->
+      <section class="gap block" data-particles='{"shape":"cloud","opacity":0.6,"mouse":0.45}' data-bg="dark" aria-labelledby="lacuna-titulo">
         <div class="col gap-head" data-particle-avoid>
-          <p class="tag mono">{{copy.gap.tag}}</p>
+          <p class="tag mono">{{copy.gap.eyebrow}}</p>
           <h2 id="lacuna-titulo" class="title-2" data-words><!--render:title:copy.gap.title--></h2>
         </div>
         <div class="stack"><!--render:gapCards--></div>
       </section>
 
-      <!-- 3. HUB -->
-      <section class="hub block" data-particles='{"shape":"rings","anchor":".hub-diagram","opacity":0.3,"mouse":0.4}' id="solucoes" data-bg="dark" aria-labelledby="hub-titulo">
+      <!-- 5. A SOLUÇÃO -->
+      <section class="hub block" data-particles='{"shape":"rings","anchor":".hub-diagram","opacity":0.45,"mouse":0.4}' id="solucao" data-bg="dark" aria-labelledby="hub-titulo">
         <div class="hub-pin">
           <div class="hub-head" data-particle-avoid>
-            <p class="tag mono">{{copy.hub.tag}}</p>
+            <p class="tag mono">{{copy.hub.eyebrow}}</p>
             <h2 id="hub-titulo" class="title-2" data-words><!--render:title:copy.hub.title--></h2>
           </div>
           <div class="hub-stage">
@@ -105,7 +108,7 @@
             </figure>
           </div>
           <div class="hub-side">
-            <ol class="hub-steps" aria-label="Itens"><!--render:hubSteps--></ol>
+            <ol class="hub-steps" aria-label="{{copy.hub.listAria}}"><!--render:hubSteps--></ol>
             <div class="hub-card" data-particle-avoid>
               <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
               <p class="hub-tag mono" aria-hidden="true">[<span class="hub-tag-win"><span class="hub-tag-track"><!--render:hubNums--></span></span>]</p>
@@ -115,226 +118,236 @@
         </div>
       </section>
 
-      <!-- 4. RESULTADO -->
-      <section class="results block" data-particles='{"shape":"bars","anchor":[0.86,0.6],"scale":0.22,"opacity":0.3,"m":{"anchor":[0.82,0.96],"scale":0.1}}' data-bg="deep" aria-labelledby="res-titulo">
+      <!-- 6. RESULTADOS -->
+      <section class="results block" data-particles='{"shape":"bars","anchor":[0.86,0.6],"scale":0.22,"opacity":0.5,"m":{"anchor":[0.82,0.96],"scale":0.1}}' data-bg="deep" aria-labelledby="res-titulo">
         <div class="col">
+          <p class="tag mono">{{copy.results.eyebrow}}</p>
           <h2 id="res-titulo" class="title-2" data-words><!--render:title:copy.results.title--></h2>
           <div class="results-bar" data-particle-avoid>
             <p>{{copy.results.sub}}</p>
-            <!--render:cta-->
+            <!--render:resultsCta-->
           </div>
           <ul class="bens" data-particle-avoid><!--render:resultsCards--></ul>
         </div>
       </section>
 
-      <!-- 5. PROCESSO -->
-      <section class="process" data-particles='{"shape":"wave","anchor":[0.94,0],"opacity":0.3,"mouse":0.45}' id="processo" data-bg="dark" aria-labelledby="proc-titulo">
+      <!-- 7. MÓDULOS -->
+      <section class="modules block" data-particles='{"shape":"dust","opacity":0.5,"mouse":0.3}' id="modulos" data-bg="mid" aria-labelledby="mod-titulo">
+        <div class="wide">
+          <header class="sec-head sec-head-row">
+            <div>
+              <p class="tag mono">{{copy.modules.eyebrow}}</p>
+              <h2 id="mod-titulo" class="title-2" data-words><!--render:title:copy.modules.title--></h2>
+            </div>
+            <div class="mod-intro">
+              <p class="section-lead">{{copy.modules.sub}}</p>
+              <p class="mod-notice mono">{{copy.modules.notice}}</p>
+            </div>
+          </header>
+          <div class="mod-layout" data-particle-avoid>
+            <ul class="mod-grid" aria-labelledby="mod-titulo"><!--render:moduleCards--></ul>
+            <aside class="mod-summary frame" aria-live="polite">
+              <p class="mod-count" id="mod-count"></p>
+              <p class="mod-empty" id="mod-empty">{{copy.modules.empty}}</p>
+              <a class="btn btn-primary btn-block" id="mod-wa" href="{{waUrl}}" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-ripple>{{copy.modules.button}} <span aria-hidden="true">↗</span></a>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. COMO FUNCIONA -->
+      <section class="process" data-particles='{"shape":"wave","anchor":[0.94,0],"opacity":0.3,"mouse":0.45}' id="como-funciona" data-bg="dark" aria-labelledby="proc-titulo">
         <div class="proc-pin">
-          <h2 id="proc-titulo" class="proc-title"><!--render:title:copy.process.title--></h2>
+          <div class="proc-title">
+            <p class="tag mono">{{copy.process.eyebrow}}</p>
+            <h2 id="proc-titulo"><!--render:title:copy.process.title--></h2>
+          </div>
           <div class="proc-num" aria-hidden="true"><div class="proc-num-track"><!--render:processNums--></div></div>
           <ol class="proc-steps" data-particle-avoid><!--render:processSteps--></ol>
           <div class="proc-floor" aria-hidden="true"><div class="proc-bars"></div><span class="proc-dot"></span></div>
         </div>
       </section>
 
-      <!-- 6. CONSTRUÍMOS -->
-      <section class="build block" data-particles='{"shape":"wirecube","anchor":".build-art","scale":0.55,"opacity":0.3,"mouse":0.45,"m":{"anchor":[0.82,0.12],"scale":0.12}}' id="trabalho" data-bg="dark" aria-labelledby="build-titulo">
-        <div class="col build-head">
-          <h2 id="build-titulo" class="title-2" data-words><!--render:title:copy.build.title--></h2>
-        </div>
-        <div class="build-pin">
-          <div class="build-card">
-            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-            <div class="build-list" data-particle-avoid><!--render:buildItems--></div>
-            <div class="build-art" aria-hidden="true">
-              <svg class="build-svg" viewBox="-200 -200 400 400"></svg>
-              <div class="build-cube" data-cube="build"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 7. DEMOS -->
-      <section class="demo block" data-particles='{"shape":"dust","opacity":0.12,"mouse":0.3}' id="demo" data-bg="mid" aria-labelledby="demo-titulo">
+      <!-- 9. DEMO + 10. CALCULADORA -->
+      <section class="demo block" data-particles='{"shape":"dust","opacity":0.5,"mouse":0.3}' id="demo" data-bg="mid" aria-labelledby="demo-titulo">
         <div class="wide">
           <header class="sec-head">
-            <p class="tag mono">{{copy.demo.tag}}</p>
+            <p class="tag mono">{{copy.demo.eyebrow}}</p>
             <h2 id="demo-titulo" class="title-2" data-words><!--render:title:copy.demo.title--></h2>
-            <p class="section-lead">{{copy.demo.lead}}</p>
+            <p class="section-lead">{{copy.demo.sub}}</p>
           </header>
 
           <div class="demo-grid frame" data-particle-avoid data-reveal>
             <form class="demo-form" id="demo-form" novalidate>
-              <p class="frame-label mono">Caixa</p>
-              <label for="demo-product">Produto</label>
+              <label for="demo-product">{{copy.demo.product}}</label>
               <select id="demo-product" name="product"></select>
-              <span class="label" id="qty-label">Quantidade</span>
+              <span class="label" id="qty-label">{{copy.demo.quantity}}</span>
               <div class="stepper" role="group" aria-labelledby="qty-label">
-                <button type="button" data-step="-1" aria-label="Diminuir quantidade">−</button>
+                <button type="button" data-step="-1" aria-label="{{copy.demo.qtyLess}}">−</button>
                 <output id="demo-qty" class="mono" aria-live="polite">1</output>
-                <button type="button" data-step="1" aria-label="Aumentar quantidade">+</button>
+                <button type="button" data-step="1" aria-label="{{copy.demo.qtyMore}}">+</button>
               </div>
-              <fieldset class="pay">
-                <legend class="label">Pagamento</legend>
-                <label><input type="radio" name="pay" value="Pix" checked /><span>Pix</span></label>
-                <label><input type="radio" name="pay" value="Dinheiro" /><span>Dinheiro</span></label>
-                <label><input type="radio" name="pay" value="Cartão" /><span>Cartão</span></label>
-              </fieldset>
-              <button class="btn btn-primary btn-block" type="submit" data-ripple>Registrar venda</button>
+              <button class="btn btn-primary btn-block" type="submit" data-ripple>{{copy.demo.submit}}</button>
               <p class="form-msg" id="demo-msg" role="status" aria-live="polite"></p>
-            </form>
-
-            <div class="demo-dash">
-              <p class="frame-label mono">Painel de hoje</p>
-              <div class="demo-kpis">
-                <div><small>Vendido hoje</small><strong class="mono" id="kpi-total">R$ 0,00</strong></div>
-                <div><small>Vendas</small><strong class="mono" id="kpi-count">0</strong></div>
-                <div><small>Ticket médio</small><strong class="mono" id="kpi-avg">R$ 0,00</strong></div>
+              <div class="demo-printer">
+                <div class="printer-slot" aria-hidden="true"></div>
+                <div class="receipt-roll" id="receipt-roll"></div>
               </div>
-              <div class="demo-chart" id="demo-chart" role="img" aria-label="Vendas dos últimos 7 dias"></div>
-              <h3 class="demo-sub">Estoque</h3>
+            </form>
+            <div class="demo-dash">
+              <div class="demo-kpis">
+                <div><small>{{copy.demo.kpiTotal}}</small><strong class="mono" id="kpi-total"></strong></div>
+                <div><small>{{copy.demo.kpiCount}}</small><strong class="mono" id="kpi-count"></strong></div>
+                <div><small>{{copy.demo.kpiAvg}}</small><strong class="mono" id="kpi-avg"></strong></div>
+              </div>
+              <div class="demo-week">
+                <h3 class="demo-sub">{{copy.demo.chartTitle}}</h3>
+                <div class="demo-chart" id="demo-chart" role="img"></div>
+                <table class="visually-hidden" id="demo-table"><caption>{{copy.demo.chartTitle}}</caption><thead><tr><th scope="col">{{copy.demo.dayCol}}</th><th scope="col">{{copy.demo.valueCol}}</th></tr></thead><tbody></tbody></table>
+              </div>
+              <h3 class="demo-sub">{{copy.demo.stockTitle}}</h3>
               <ul class="demo-stock" id="demo-stock"></ul>
-            </div>
-
-            <div class="demo-printer" aria-live="polite">
-              <p class="frame-label mono">Recibo</p>
-              <div class="printer-slot" aria-hidden="true"></div>
-              <div class="receipt-roll" id="receipt-roll"><p class="receipt-empty">O recibo da sua venda sai aqui.</p></div>
+              <p class="demo-note mono">{{copy.demo.note}}</p>
             </div>
           </div>
 
           <header class="sec-head sub-head">
-            <p class="tag mono">{{copy.calc.tag}}</p>
+            <p class="tag mono">{{copy.calc.eyebrow}}</p>
             <h2 id="calc-titulo" class="title-2" data-words><!--render:title:copy.calc.title--></h2>
           </header>
           <div class="calc-grid" data-particle-avoid>
             <div class="sliders frame" data-reveal>
-              <p class="frame-label mono">Seu dia a dia</p>
               <div class="slider">
-                <label for="c-sales">Vendas por dia <output for="c-sales" class="mono" id="c-sales-out">15</output></label>
-                <input type="range" id="c-sales" min="1" max="100" value="15" />
+                <label for="c-places">{{copy.calc.places}} <output for="c-places" class="mono" id="c-places-out">3</output></label>
+                <input type="range" id="c-places" min="1" max="10" value="3" />
               </div>
               <div class="slider">
-                <label for="c-min">Minutos para anotar e conferir cada venda <output for="c-min" class="mono" id="c-min-out">3</output></label>
-                <input type="range" id="c-min" min="1" max="10" value="3" />
+                <label for="c-min">{{copy.calc.minutes}} <output for="c-min" class="mono" id="c-min-out">60</output></label>
+                <input type="range" id="c-min" min="5" max="240" step="5" value="60" />
               </div>
               <div class="slider">
-                <label for="c-days">Dias trabalhados no mês <output for="c-days" class="mono" id="c-days-out">24</output></label>
+                <label for="c-days">{{copy.calc.days}} <output for="c-days" class="mono" id="c-days-out">24</output></label>
                 <input type="range" id="c-days" min="4" max="31" value="24" />
               </div>
               <div class="slider">
-                <label for="c-hour">Quanto vale sua hora (R$) <output for="c-hour" class="mono" id="c-hour-out">30</output></label>
-                <input type="range" id="c-hour" min="10" max="200" step="5" value="30" />
+                <label for="c-hour">{{copy.calc.hour}} <output for="c-hour" class="mono" id="c-hour-out" data-empty="{{copy.calc.hourEmpty}}">{{copy.calc.hourEmpty}}</output></label>
+                <input type="range" id="c-hour" min="0" max="200" step="5" value="0" />
               </div>
             </div>
             <div class="calc-result frame" data-reveal aria-live="polite">
-              <p class="frame-label mono">Você ganha de volta, por mês</p>
-              <p class="calc-hours"><strong class="mono" id="calc-hours">0</strong> horas</p>
-              <p class="calc-money">que valem <strong class="mono" id="calc-money">R$ 0</strong></p>
-              <p class="calc-foot">{{copy.calc.foot}}</p>
-              <a href="#comecar" class="btn btn-primary btn-lg" data-magnetic data-ripple>{{copy.calc.button}}</a>
+              <p class="calc-hours"><!--render:calcHours--></p>
+              <p class="calc-money" id="calc-money-line" hidden><!--render:calcMoney--></p>
+              <p class="calc-foot">{{copy.calc.note}}</p>
+              <a href="#comecar" class="btn btn-primary btn-lg" data-magnetic data-ripple>{{copy.calc.cta}}</a>
             </div>
           </div>
-
-          <header class="sec-head sub-head sec-head-row" id="precos" data-particles='{"shape":"coins","opacity":0.1,"mouse":0.3}'>
-            <div>
-              <p class="tag mono">{{copy.pricing.tag}}</p>
-              <h2 id="precos-titulo" class="title-2" data-words><!--render:title:copy.pricing.title--></h2>
-            </div>
-            <div class="billing">
-              <span id="billing-monthly" class="billing-label is-on">Mensal</span>
-              <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="billing-annual" id="billing-switch"><span></span></button>
-              <span id="billing-annual" class="billing-label">Anual <em class="badge">{{annualDiscount}}% off</em></span>
-            </div>
-          </header>
-          <div class="plan-sim frame" data-reveal>
-            <p class="frame-label mono">Simulador</p>
-            <div class="sim-grid">
-              <div class="slider">
-                <label for="s-sales">Vendas por mês <output for="s-sales" class="mono" id="s-sales-out">120</output></label>
-                <input type="range" id="s-sales" min="10" max="2000" step="10" value="120" />
-              </div>
-              <div class="sim-users">
-                <span class="label" id="s-users-label">Pessoas usando</span>
-                <div class="stepper" role="group" aria-labelledby="s-users-label">
-                  <button type="button" data-users-step="-1" aria-label="Menos uma pessoa">−</button>
-                  <output id="s-users" class="mono" aria-live="polite">1</output>
-                  <button type="button" data-users-step="1" aria-label="Mais uma pessoa">+</button>
-                </div>
-              </div>
-              <div class="sim-result" aria-live="polite">
-                <p class="sim-pick">Para você: <strong id="sim-plan">Plano Essencial</strong></p>
-                <p class="sim-save">Economia estimada vs. caderninho: <strong class="mono" id="sim-save">R$ 0</strong>/mês <span id="sim-hours" class="mono">(0 h)</span></p>
-              </div>
-            </div>
-          </div>
-          <div class="plans" data-particle-avoid><!--render:plans--></div>
-          <p class="plans-note mono">{{copy.pricing.note}}</p>
         </div>
       </section>
 
-      <!-- 8. CTA FINAL -->
-      <section class="cta" id="comecar" data-particles='{"shape":"cube","anchor":[0.74,0.45],"scale":0.36,"opacity":1,"warm":1,"bloom":0.3,"ca":0.6,"mouse":0.6,"m":{"anchor":[0.5,0.14],"scale":0.16}}' data-bg="deep" aria-labelledby="cta-titulo">
+      <!-- 11. GESTÃO COMPLETA -->
+      <section class="complete block" data-particles='{"shape":"cloud","opacity":0.5,"mouse":0.4}' data-bg="dark" aria-labelledby="rm-titulo">
+        <div class="wide rm-grid">
+          <div class="rm-copy" data-particle-avoid>
+            <p class="tag mono">{{copy.complete.eyebrow}}</p>
+            <h2 id="rm-titulo" class="title-2" data-words><!--render:title:copy.complete.title--></h2>
+            <p class="section-lead">{{copy.complete.text}}</p>
+            <ol class="rm-list"><!--render:completeItems--></ol>
+          </div>
+          <!--render:completePreview-->
+        </div>
+      </section>
+
+      <!-- 12. POR QUE O EVO -->
+      <section class="why block" data-particles='{"shape":"dust","opacity":0.45,"mouse":0.3}' data-bg="deep" aria-labelledby="why-titulo">
+        <div class="col">
+          <p class="tag mono">{{copy.why.eyebrow}}</p>
+          <h2 id="why-titulo" class="title-2" data-words><!--render:title:copy.why.title--></h2>
+          <p class="section-lead why-lead">{{copy.why.text}}</p>
+          <ul class="bens why-cards" data-particle-avoid><!--render:whyCards--></ul>
+        </div>
+      </section>
+
+      <!-- 13. FAQ -->
+      <section class="faq block" data-particles='{"shape":"cloud","opacity":0.45,"mouse":0.3}' id="duvidas" data-bg="dark" aria-labelledby="faq-titulo">
+        <div class="col faq-grid">
+          <h2 id="faq-titulo" class="title-2" data-words><!--render:title:copy.faq.title--></h2>
+          <div class="faq-list" data-particle-avoid><!--render:faqItems--></div>
+        </div>
+      </section>
+
+      <!-- 14. CTA FINAL -->
+      <section class="cta" id="comecar" data-particles='{"shape":"cube","anchor":[0.24,0.72],"scale":0.24,"opacity":1,"warm":1,"bloom":0.3,"ca":0.6,"mouse":0.6,"m":{"anchor":[0.82,0.3],"scale":0.09}}' data-bg="deep" aria-labelledby="cta-titulo">
         <svg class="cta-rays" viewBox="-500 -300 1000 600" aria-hidden="true"></svg>
-        <h2 id="cta-titulo" class="cta-title" data-particle-avoid="text"><span class="visually-hidden">{{copy.cta.title}}</span><span class="cta-scramble" aria-hidden="true">{{copy.cta.title}}</span></h2>
-        <a href="#lead-form" class="link-cta cta-link" data-roll data-magnetic data-cursor="Começar">{{copy.cta.link}} <span aria-hidden="true">↗</span></a>
+        <div class="cta-side">
+          <h2 id="cta-titulo" class="cta-title" data-particle-avoid="text"><!--render:ctaTitle--></h2>
+          <p class="cta-sub" data-particle-avoid="text">{{copy.cta.sub}}</p>
+          <!--render:waLink:cta-link-->
+        </div>
 
         <form class="lead-form frame" data-particle-avoid id="lead-form" novalidate data-reveal>
           <div class="form-body">
-            <p class="frame-label mono">{{copy.cta.formLabel}}</p>
-            <p class="form-lead">{{copy.cta.formLead}}</p>
             <div class="field">
-              <label for="f-name">Seu nome</label>
+              <label for="f-name">{{copy.cta.name}}</label>
               <input id="f-name" name="name" type="text" autocomplete="name" required minlength="2" aria-describedby="f-name-err" />
               <p class="field-err" id="f-name-err"></p>
             </div>
             <div class="field">
-              <label for="f-phone">WhatsApp</label>
-              <input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 91234-5678" required aria-describedby="f-phone-err" />
+              <label for="f-phone">{{copy.cta.phone}}</label>
+              <input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="{{copy.cta.phonePlaceholder}}" required aria-describedby="f-phone-err" />
               <p class="field-err" id="f-phone-err"></p>
             </div>
             <div class="field">
-              <label for="f-type">Tipo de negócio</label>
+              <label for="f-type">{{copy.cta.type}}</label>
               <select id="f-type" name="type" required aria-describedby="f-type-err" data-icons="store,food,scissors,wrench,person,dots">
-                <option value="">Escolha uma opção</option>
+                <option value="">{{copy.cta.typePlaceholder}}</option>
                 <!--render:businessTypes-->
               </select>
               <p class="field-err" id="f-type-err"></p>
             </div>
-            <button class="btn btn-primary btn-lg btn-block submit-btn" type="submit" data-ripple><span class="spinner" aria-hidden="true"></span><span class="btn-text">{{copy.cta.submit}}</span></button>
+            <fieldset class="field chips">
+              <legend>{{copy.cta.modules}} <span class="opt">{{copy.cta.optional}}</span></legend>
+              <div class="chip-row"><!--render:moduleChips--></div>
+            </fieldset>
+            <div class="field">
+              <label for="f-msg">{{copy.cta.message}} <span class="opt">{{copy.cta.optional}}</span></label>
+              <textarea id="f-msg" name="message" rows="2"></textarea>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block submit-btn" type="submit" data-ripple><span class="spinner" aria-hidden="true"></span><span class="btn-text"><!--render:gated:copy.cta.submit--></span></button>
+            <p class="form-err" id="form-err" role="alert"></p>
             <p class="form-fine">{{copy.cta.fine}}</p>
           </div>
           <div class="form-success" role="status" tabindex="-1">
             <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
-            <p class="success-title">Pronto, <span id="success-name"></span>!</p>
-            <p>Enviamos seu acesso para o WhatsApp <span id="success-phone" class="mono"></span>.</p>
-            <a class="link-cta wa-link" id="wa-link" href="{{waUrl}}" target="_blank" rel="noopener">Falar no WhatsApp agora <span aria-hidden="true">↗</span></a>
+            <p class="success-title">{{copy.cta.success}}</p>
+            <p>{{copy.cta.successSub}}</p>
+            <a class="link-cta wa-link" id="wa-link" href="{{waUrl}}" target="_blank" rel="noopener noreferrer">{{copy.cta.successLink}} <span aria-hidden="true">↗</span></a>
           </div>
         </form>
       </section>
     </main>
 
-    <!-- 9. RODAPÉ -->
+    <!-- 15. RODAPÉ -->
     <footer class="site-footer" data-grid="edges" data-particles='{"shape":"ground","opacity":0.25,"mouse":0.4,"m":{"opacity":0.35}}' data-bg="deep">
       <div class="foot-grid">
         <div class="foot-brand">
-          <a href="#topo" class="brand"><span class="brand-logo">{{logo}}</span><span class="brand-name">{{name}}<sup>®</sup></span></a>
+          <a href="#topo" class="brand" aria-label="{{copy.header.logoAria}}"><span class="brand-logo">{{logo}}</span><span class="brand-name" aria-hidden="true">{{name}}<sup>®</sup></span></a>
           <p>{{copy.footer.text}}</p>
           <!--render:cta-->
         </div>
-        <nav aria-label="Rodapé">
-          <p class="foot-label">Navegação</p>
+        <nav aria-label="{{copy.footer.navAria}}">
+          <p class="foot-label">{{copy.footer.navTitle}}</p>
           <ul><!--render:nav--></ul>
         </nav>
         <div>
-          <p class="foot-label">Social</p>
-          <ul><!--render:social--></ul>
+          <p class="foot-label">{{copy.footer.contactTitle}}</p>
+          <ul class="foot-social"><!--render:footContact--></ul>
         </div>
       </div>
       <div class="foot-bottom">
-        <p>© {{year}} {{name}}. Todos os direitos reservados.</p>
-        <ul class="foot-legal"><!--render:legal--><li><a href="mailto:{{email}}" data-roll>{{email}}</a></li></ul>
+        <p><!--render:copyright--></p>
+        <ul class="foot-legal"><!--render:legal--></ul>
       </div>
+      <p class="foot-word" aria-hidden="true">{{copy.footer.wordmark}}</p>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

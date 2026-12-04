@@ -1,128 +1,122 @@
-import { gsap } from 'gsap'
-import { countUp, brl } from './format'
+/**
+ * Demo: registrar uma venda. Atualiza KPIs (contagem animada), a barra "Hoje" do gráfico da semana,
+ * o estoque e imprime um recibo. Dados de exemplo e textos em src/content/copy.ts.
+ */
+import { copy, fill } from '../content/copy'
+import { brl, countUp } from './format'
 
-interface Product {
-  id: string
-  name: string
-  price: number
-  stock: number
-  max: number
-}
-
-const products: Product[] = [
-  { id: 'camiseta', name: 'Camiseta básica', price: 49.9, stock: 24, max: 24 },
-  { id: 'bone', name: 'Boné bordado', price: 39.9, stock: 12, max: 15 },
-  { id: 'caneca', name: 'Caneca personalizada', price: 34.9, stock: 6, max: 18 },
-  { id: 'ecobag', name: 'Ecobag', price: 29.9, stock: 9, max: 12 },
-]
-
+const D = copy.demo
 const LOW = 5
-const days = ['Sáb', 'Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Hoje']
-const week = [612, 380, 455, 520, 488, 590, 0]
+const RECEIPT_MS = 4500
 
-export function initDemo(motionOk: boolean) {
+export function initDemo() {
+  const products = D.products.map((p) => ({ ...p, max: p.stock }))
   const form = document.getElementById('demo-form') as HTMLFormElement
   const select = document.getElementById('demo-product') as HTMLSelectElement
   const qtyOut = document.getElementById('demo-qty')!
   const msg = document.getElementById('demo-msg')!
-  const chart = document.getElementById('demo-chart')!
   const stockList = document.getElementById('demo-stock')!
+  const chart = document.getElementById('demo-chart')!
+  const tbody = document.querySelector('#demo-table tbody')!
   const roll = document.getElementById('receipt-roll')!
-  const kTotal = document.getElementById('kpi-total')!
-  const kCount = document.getElementById('kpi-count')!
-  const kAvg = document.getElementById('kpi-avg')!
-
+  const kpi = { total: document.getElementById('kpi-total')!, count: document.getElementById('kpi-count')!, avg: document.getElementById('kpi-avg')! }
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   let qty = 1
-  let total = 0
-  let count = 0
-  let receiptNo = 101
+  const today: { total: number; count: number } = { ...D.todayStart }
+  const avg = () => (today.count ? today.total / today.count : 0)
 
-  select.innerHTML = products.map((p) => `<option value="${p.id}">${p.name} · ${brl(p.price)}</option>`).join('')
+  select.innerHTML = products.map((p) => `<option value="${p.id}">${p.name}</option>`).join('')
 
-  chart.innerHTML = days
-    .map((d, i) => `<div class="bar${i === days.length - 1 ? ' is-today' : ''}"><i></i><span>${d}</span></div>`)
+  /* ---------- Gráfico da semana ---------- */
+  chart.innerHTML = D.days
+    .map((d, i) => `<span class="bar${i === D.days.length - 1 ? ' is-today' : ''}"><i></i><span class="mono">${d}</span></span>`)
     .join('')
-  const bars = [...chart.querySelectorAll<HTMLElement>('.bar i')]
-
+  const bars = [...chart.querySelectorAll<HTMLElement>('.bar')]
   const renderChart = () => {
-    const max = Math.max(...week, 1) * 1.1
-    bars.forEach((b, i) => b.style.setProperty('--h', String(Math.max(0.04, week[i] / max))))
+    const values = [...D.week, today.total]
+    const max = Math.max(...values) * 1.15
+    bars.forEach((b, i) => {
+      b.style.setProperty('--h', String(values[i] / max))
+      b.dataset.tip = fill(D.tip, { dia: D.days[i], valor: brl(values[i]) })
+    })
     chart.setAttribute(
       'aria-label',
-      `Vendas dos últimos 7 dias. ${days.map((d, i) => `${d}: ${brl(week[i])}`).join(', ')}.`,
+      fill(D.chartAria, { dias: D.week.map((v, i) => `${D.days[i]} ${brl(v)}`).join(', '), hoje: brl(today.total) }),
     )
+    tbody.innerHTML = values.map((v, i) => `<tr><th scope="row">${D.days[i]}</th><td>${brl(v)}</td></tr>`).join('')
   }
 
+  /* ---------- KPIs ---------- */
+  const setKpis = (from?: { total: number; count: number; avg: number }) => {
+    const dur = from && !reduced() ? 0.6 : 0
+    countUp(kpi.total, from?.total ?? today.total, today.total, 'brl', dur)
+    countUp(kpi.count, from?.count ?? today.count, today.count, 'int', dur)
+    countUp(kpi.avg, from?.avg ?? avg(), avg(), 'brl', dur)
+  }
+
+  /* ---------- Estoque ---------- */
   const renderStock = (flashId?: string) => {
     stockList.innerHTML = products
       .map(
         (p) => `<li data-id="${p.id}"${p.id === flashId ? ' class="is-flash"' : ''}>
-          <span>${p.name}${p.stock <= LOW ? '<span class="stock-tag">Repor</span>' : ''}</span>
-          <b class="mono">${p.stock} un.</b>
+          <span>${p.name}${p.stock <= LOW ? `<span class="stock-tag">${D.lowTag}</span>` : ''}</span>
+          <b class="mono">${fill(D.unit, { n: p.stock })}</b>
           <span class="meter" aria-hidden="true"><i style="--w:${p.stock / p.max}"></i></span>
         </li>`,
       )
       .join('')
   }
 
+  /* ---------- Recibo: cai do slot, sai depois de alguns segundos ---------- */
+  const printReceipt = (p: (typeof products)[number], n: number) => {
+    roll.querySelector('.receipt')?.remove()
+    const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    const el = document.createElement('div')
+    el.className = 'receipt'
+    el.setAttribute('role', 'group')
+    el.setAttribute('aria-label', D.receiptAria)
+    el.innerHTML = `<p class="receipt-head">${D.receiptHead}</p>
+      <p class="receipt-line"><span>${n}x ${p.name}</span><span>${brl(p.price * n)}</span></p>
+      <p class="receipt-total"><span>${D.receiptTotal}</span><span>${brl(p.price * n)}</span></p>
+      <p class="receipt-foot">${D.receiptFoot} · ${time}</p>`
+    roll.append(el)
+    if (!reduced()) {
+      el.animate([{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], { duration: 700, easing: 'cubic-bezier(0.22,1,0.36,1)' })
+    }
+    window.setTimeout(() => {
+      if (reduced()) return el.remove()
+      el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(16px)' }], { duration: 400, fill: 'forwards' }).onfinish = () => el.remove()
+    }, RECEIPT_MS)
+  }
+
   const setQty = (n: number) => {
     qty = Math.max(1, Math.min(99, n))
     qtyOut.textContent = String(qty)
   }
-
-  form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
-    b.addEventListener('click', () => setQty(qty + Number(b.dataset.step))),
-  )
-
-  const printReceipt = (p: Product, q: number, pay: string, value: number) => {
-    roll.querySelector('.receipt-empty')?.remove()
-    const r = document.createElement('div')
-    r.className = 'receipt'
-    r.innerHTML = `
-      <p class="receipt-head">RECIBO Nº ${String(receiptNo++).padStart(4, '0')}</p>
-      <p class="receipt-line"><span>${p.name} ×${q}</span><span>${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></p>
-      <p class="receipt-line"><span>${pay}</span><span>pago ✓</span></p>
-      <p class="receipt-total"><span>TOTAL</span><span>${brl(value)}</span></p>
-      <p class="receipt-foot">${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · Obrigado!</p>`
-    roll.replaceChildren(r)
-    if (motionOk) {
-      // Impressora térmica: o papel sai em "degraus".
-      gsap.fromTo(r, { yPercent: -100 }, { yPercent: 0, duration: 1.2, ease: 'steps(14)' })
-    }
-  }
+  form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => setQty(qty + Number(b.dataset.step))))
 
   form.addEventListener('submit', (e) => {
     e.preventDefault()
     const p = products.find((x) => x.id === select.value)!
-    const pay = (form.querySelector<HTMLInputElement>('input[name="pay"]:checked')?.value) ?? 'Pix'
-
     if (p.stock < qty) {
       msg.classList.add('is-error')
-      msg.textContent = p.stock === 0 ? `${p.name} acabou. Escolha outro produto.` : `Só restam ${p.stock} unidades de ${p.name}.`
+      msg.textContent = fill(D.low, { n: p.stock, produto: p.name })
       return
     }
-
-    const value = Math.round(p.price * qty * 100) / 100
-    const prevTotal = total
-    const prevAvg = count ? total / count : 0
+    const before = { total: today.total, count: today.count, avg: avg() }
     p.stock -= qty
-    total += value
-    count += 1
-    week[week.length - 1] = total
-
-    const d = motionOk ? 1 : 0
-    countUp(kTotal, prevTotal, total, 'brl', d)
-    countUp(kCount, count - 1, count, 'int', d)
-    countUp(kAvg, prevAvg, total / count, 'brl', d)
+    today.total = Math.round((today.total + p.price * qty) * 100) / 100
+    today.count += 1
     renderChart()
+    setKpis(before)
     renderStock(p.id)
-    printReceipt(p, qty, pay, value)
-
+    printReceipt(p, qty)
     msg.classList.remove('is-error')
-    msg.textContent = `Venda registrada: ${brl(value)}. Estoque de ${p.name}: ${p.stock}.`
+    msg.textContent = fill(D.success, { produto: p.name, n: p.stock }) + (p.stock > 0 && p.stock <= LOW ? ` ${fill(D.low, { n: p.stock, produto: p.name })}` : '')
     setQty(1)
   })
 
   renderChart()
+  setKpis()
   renderStock()
 }

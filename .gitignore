@@ -1,0 +1,12 @@
+# Dependências e build (a Vercel instala e gera no deploy)
+node_modules/
+dist/
+.vercel/
+
+# Local
+.claude/
+desktop.ini
+*.local
+
+# Cópia antiga do projeto (não faz parte do site)
+/land-verde/

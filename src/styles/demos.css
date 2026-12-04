@@ -1190,6 +1190,19 @@ input[type='range']:focus-visible {
 .success-title {
   font-weight: 350;
 }
+/* Erro do envio (a requisição falhou): inline, sem animação de partículas. */
+.form-err {
+  font-size: 13px;
+  color: var(--error);
+  margin-top: 10px;
+}
+.form-err:empty {
+  display: none;
+}
+/* Com partículas, o check é desenhado por elas; o SVG fica só para sem WebGL / movimento reduzido. */
+.lead-form.has-particle-check .check {
+  display: none;
+}
 
 @media (max-width: 960px) {
   .calc-grid {

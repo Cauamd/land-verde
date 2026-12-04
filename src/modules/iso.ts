@@ -53,32 +53,36 @@ export function radialCube(opts: { rays?: number; r?: number; s?: number; dots?:
 ${cube(0, s * 0.5, s)}<circle class="traveler il-glow" r="3" cx="0" cy="0"/></svg>`
 }
 
-/** Ilustrações dos cards de problema. */
-export const illos: Record<string, string> = {
-  1: `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(200, 180, 150, 140)}
-${cube(112, 238, 34, { label: 'Planilha' })}${cube(206, 176, 34, { label: 'Caderno' })}${cube(298, 124, 34, { label: 'WhatsApp' })}
-${noSync(158, 206)}${noSync(252, 150, 'sem sync', -30, -40)}
+/** Ilustrações dos cards de problema. Os rótulos (L) vêm de copy.gap.cards[].labels, na ordem de cada desenho. */
+export const illos: Record<string, (L: readonly string[]) => string> = {
+  // Planilha, Caderno, WhatsApp, marcador "separados", três campos
+  spread: (L) => `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(200, 180, 150, 140)}
+${cube(112, 238, 34, { label: L[0] })}${cube(206, 176, 34, { label: L[1] })}${cube(298, 124, 34, { label: L[2] })}
+${noSync(158, 206)}${noSync(252, 150, L[3], -30, -40)}
 <path class="il-dash" d="M126 270L300 270L300 300M300 160V240"/>
 <circle class="il-dot" cx="300" cy="240" r="2.5"/><circle class="il-dot" cx="126" cy="270" r="2.5"/>
-${field(300, 286, 'Nome')}${field(300, 304, 'Valor')}${field(300, 322, 'Data')}</svg>`,
+${field(300, 286, L[4])}${field(300, 304, L[5])}${field(300, 322, L[6])}</svg>`,
 
-  2: `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(210, 170, 150, 130)}
-<circle class="orbit" cx="290" cy="120" r="58"/>
-${cube(130, 228, 36, { label: 'Cliente' })}${cube(290, 126, 36, { label: 'Fiado' })}
-<path class="il-dash" d="M160 210L200 186"/><path class="il-line" d="M224 172L262 148"/>
-${noSync(212, 179, 'sem lembrete', 14, 10)}<circle class="il-glow traveler-2" cx="290" cy="62" r="5"/>
-${field(40, 300, 'R$ 80,00 · há 12 dias')}</svg>`,
+  // Três produtos, marcador e campo
+  stock: (L) => `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(200, 190, 150, 140)}
+${cube(170, 260, 30, { label: L[0] })}${cube(222, 230, 30, { label: L[1] })}${cube(118, 230, 30)}${cube(170, 200, 30)}
+${cube(170, 200 - 60, 30, { ghost: true })}${cube(222, 170, 30, { label: L[2] })}
+${noSync(170, 110, L[3], 18, -8)}
+<path class="il-dash" d="M262 230H320V300"/>${field(290, 304, L[4])}</svg>`,
 
-  3: `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(200, 190, 150, 140)}
-${cube(170, 260, 30, { label: 'Caneca' })}${cube(222, 230, 30, { label: 'Boné' })}${cube(118, 230, 30)}${cube(170, 200, 30)}
-${cube(170, 200 - 60, 30, { ghost: true })}${cube(222, 170, 30, { label: 'Camiseta' })}
-${noSync(170, 110, 'estoque: ?', 18, -8)}
-<path class="il-dash" d="M262 230H320V300"/>${field(290, 304, 'restam 0')}</svg>`,
-
-  4: `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(200, 180, 150, 140)}
+  // Loja, Cliente, marcador e campo
+  client: (L) => `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(200, 180, 150, 140)}
 <circle class="orbit" cx="122" cy="222" r="70"/>
-${cube(122, 226, 36, { label: 'Loja' })}${cube(298, 112, 30, { label: 'Cliente', ghost: true })}
+${cube(122, 226, 36, { label: L[0] })}${cube(298, 112, 30, { label: L[1], ghost: true })}
 <path class="il-dash" d="M156 202L268 132" stroke-dasharray="2 8"/>
-${noSync(212, 167, 'sem retorno', 12, 10)}<circle class="il-glow traveler-2" cx="192" cy="222" r="4"/>
-${field(36, 318, 'última compra: março')}</svg>`,
+${noSync(212, 167, L[2], 12, 10)}<circle class="il-glow traveler-2" cx="192" cy="222" r="4"/>
+${field(36, 318, L[3])}</svg>`,
+
+  // Negócio, Fornecedor, marcador e campo
+  supplier: (L) => `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet">${axes(210, 170, 150, 130)}
+<circle class="orbit" cx="290" cy="120" r="58"/>
+${cube(130, 228, 36, { label: L[0] })}${cube(290, 126, 36, { label: L[1] })}
+<path class="il-dash" d="M160 210L200 186"/><path class="il-line" d="M224 172L262 148"/>
+${noSync(212, 179, L[2], 14, 10)}<circle class="il-glow traveler-2" cx="290" cy="62" r="5"/>
+${field(40, 300, L[3])}</svg>`,
 }

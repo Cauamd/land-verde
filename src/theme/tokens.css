@@ -52,6 +52,7 @@
   --hover-border: color-mix(in srgb, var(--primary) 50%, transparent);
   --glass: color-mix(in srgb, var(--surface) 72%, transparent);
   --glass-border: var(--border);
+  --link-hover: var(--cta); /* hover/foco de links de texto (coral); botões preenchidos usam --cta-hover */
   --focus: var(--primary);
   --focus-glow: color-mix(in srgb, var(--primary) 28%, transparent);
   --shadow: color-mix(in srgb, var(--bg) 55%, transparent);

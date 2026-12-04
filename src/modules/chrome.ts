@@ -1,5 +1,6 @@
 /** Elementos globais: menu, header, texto rolante dos links, decode e cursor. */
 import { gsap } from 'gsap'
+import { copy } from '../content/copy'
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&*+=/<>'
 
@@ -48,7 +49,7 @@ export function initMenu(onNavigate: () => void) {
   const menu = document.getElementById('menu')!
   const set = (open: boolean) => {
     btn.setAttribute('aria-expanded', String(open))
-    btn.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu')
+    btn.setAttribute('aria-label', open ? copy.global.close : copy.global.menu)
     menu.hidden = !open
     document.documentElement.classList.toggle('menu-open', open)
     if (open) {

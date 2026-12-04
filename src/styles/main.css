@@ -33,7 +33,7 @@ html.lenis body {
 body {
   margin: 0;
   font-family: var(--font);
-  font-weight: 350;
+  font-weight: 400;
   font-size: 16px;
   line-height: 1.35;
   letter-spacing: var(--track);
@@ -342,14 +342,67 @@ html:not(.motion-ok) [data-bg='deep']:not(.site-footer)::before {
   color: var(--accent-text);
   --logo-mark: var(--bg);
 }
+/* Mesmo peso e caixa das letras gigantes do hero: o wordmark vira o logo sem trocar de glifo. */
 .brand-name {
   font-size: 18px;
-  font-weight: 450;
-  letter-spacing: -0.06em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
 }
 .brand-name sup {
-  font-size: 0.6em;
-  margin-left: 1px;
+  font-size: 0.5em;
+  margin-left: 2px;
+  vertical-align: 0.9em;
+  line-height: 0;
+}
+.bn-l {
+  display: inline-block;
+  line-height: 1;
+}
+
+/* ---------- Wordmark: um elemento fixo; o JS move/escala cada letra (só transform) do hero até o logo ---------- */
+.wordmark {
+  display: none;
+}
+.has-wordmark .wordmark {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  color: var(--text);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  font-size: var(--wm-fs, 400px);
+  transition: opacity 0.3s;
+}
+/* Máscara (entrada: o glifo sobe de dentro dela). */
+.wm-l {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  line-height: 1;
+  overflow: hidden;
+  transform-origin: 0 0;
+  white-space: pre;
+}
+.wm-g {
+  display: block;
+}
+.has-wordmark .wm-g {
+  transform: translateY(100%);
+}
+.has-wordmark .wordmark.is-in .wm-g {
+  transform: none;
+  transition: transform 0.9s var(--ease-out) calc(var(--i, 0) * 0.08s);
+}
+.has-wordmark .site-header .bn-l {
+  visibility: hidden;
+}
+.menu-open .wordmark:not(.is-docked) {
+  opacity: 0;
 }
 .menu-toggle {
   width: 44px;
@@ -406,7 +459,65 @@ html:not(.motion-ok) [data-bg='deep']:not(.site-footer)::before {
   gap: 6px;
   padding-bottom: 3px;
   font-size: 14px;
-  border-bottom: 1px solid currentColor;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+}
+/* Links de texto: coral (--link-hover) no hover/foco, sublinhado coral que cresce da esquerda, seta desliza.
+   Botões (.btn) não entram aqui: o preenchido coral vai para --cta-hover. */
+:is(a[data-roll], a.link-cta) {
+  position: relative;
+  transition: color 0.2s ease;
+}
+:is(a[data-roll], a.link-cta)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: var(--link-hover);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s var(--ease-out);
+  pointer-events: none;
+}
+a.link-cta::before {
+  bottom: -1px;
+}
+:is(a[data-roll], a.link-cta) > span[aria-hidden='true'] {
+  display: inline-block;
+  transition: transform 0.25s var(--ease-out);
+}
+:is(a[data-roll], a.link-cta):focus-visible {
+  color: var(--link-hover);
+}
+:is(a[data-roll], a.link-cta):focus-visible::before {
+  transform: scaleX(1);
+}
+:is(a[data-roll], a.link-cta):focus-visible > span[aria-hidden='true'] {
+  transform: translate(2.5px, -2.5px);
+}
+@media (hover: hover) {
+  :is(a[data-roll], a.link-cta):hover {
+    color: var(--link-hover);
+  }
+  :is(a[data-roll], a.link-cta):hover::before {
+    transform: scaleX(1);
+  }
+  :is(a[data-roll], a.link-cta):hover > span[aria-hidden='true'] {
+    transform: translate(2.5px, -2.5px);
+  }
+}
+/* Touch (sem hover): o mesmo estado no toque. */
+@media (hover: none) {
+  :is(a[data-roll], a.link-cta):active {
+    color: var(--link-hover);
+  }
+  :is(a[data-roll], a.link-cta):active::before {
+    transform: scaleX(1);
+  }
+  :is(a[data-roll], a.link-cta):active > span[aria-hidden='true'] {
+    transform: translate(2.5px, -2.5px);
+  }
 }
 .roll {
   display: inline-block;
@@ -423,7 +534,6 @@ html:not(.motion-ok) [data-bg='deep']:not(.site-footer)::before {
   position: absolute;
   left: 0;
   top: 100%;
-  color: var(--accent-text);
 }
 a:hover .roll > span,
 a:focus-visible .roll > span {
@@ -553,7 +663,7 @@ html {
   background:
     radial-gradient(34% 26% at 50% 100%, color-mix(in srgb, var(--cta) 10%, transparent), transparent 70%),
     radial-gradient(70% 55% at 55% 100%, color-mix(in srgb, var(--glow) 45%, transparent), transparent 70%),
-    radial-gradient(40% 30% at 61.8% 45%, color-mix(in srgb, var(--glow) 35%, transparent), transparent 70%);
+    radial-gradient(40% 34% at 50% 50%, color-mix(in srgb, var(--glow) 14%, transparent), transparent 70%);
   pointer-events: none;
 }
 /* Partículas do site inteiro: um canvas fixo entre o fundo (-3) e o conteúdo; não recebe ponteiro (o JS lê o window). */
@@ -584,28 +694,20 @@ html {
     linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent) 0%, transparent 28%, transparent 60%, color-mix(in srgb, var(--bg) 65%, transparent) 100%);
   pointer-events: none;
 }
-.hero {
-  --grid-top: var(--header-h);
-  --grid-band: 12vh;
-}
 .hero-copy {
   position: absolute;
   left: var(--container-x);
   bottom: calc(var(--pad) + 8px);
   width: min(640px, 46vw);
 }
-.eyebrow {
-  font-size: 12px;
-  color: var(--deco);
-  margin-bottom: 14px;
-}
 .hero-title {
   display: grid;
-  font-size: clamp(36px, 4vw, 60px);
+  /* pequena o bastante para ficar abaixo do cubo do hero (base do cubo ~79% da altura) */
+  font-size: clamp(26px, min(2.2vw, 3.5vh), 44px);
   font-weight: 350;
   line-height: 1.02;
   letter-spacing: var(--track);
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 .hero-phrase {
   grid-area: 1 / 1;
@@ -1866,7 +1968,7 @@ html {
   .hero-copy {
     width: auto;
     right: var(--container-x);
-    bottom: calc(var(--pad) + 56px);
+    bottom: calc(var(--pad) + 96px);
   }
   .hero-contact {
     left: var(--container-x);

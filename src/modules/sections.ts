@@ -1,8 +1,8 @@
 /** Seções: desenhos, interações (valem sempre) e animações de scroll (só com movimento e tela larga). */
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { site } from '../../site.config'
-import { cube, illos, radialCube } from './iso'
+import { copy, shown } from '../content/copy'
+import { radialCube } from './iso'
 import { scramble } from './chrome'
 
 const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!
@@ -12,7 +12,8 @@ type ScrollTo = (y: number) => void
 /** Pins e scrubs só aqui: tela larga e movimento permitido. */
 export const PIN_QUERY = '(min-width: 761px) and (prefers-reduced-motion: no-preference)'
 
-const MODULES = site.copy.hub.modules
+/** Nós da mandala confirmados: [id, rótulo]. */
+const MODULES = shown(copy.hub.nodes).map((n) => [n.id, n.label] as const)
 const RADII = [300, 250, 320, 235, 300, 255, 315, 240]
 const hubPoint = (i: number) => {
   const a = -Math.PI / 2 + (i / MODULES.length) * Math.PI * 2 + 0.25
@@ -22,10 +23,9 @@ const hubPoint = (i: number) => {
 
 /* ---------- Desenhos estáticos (sempre) ---------- */
 export function renderArt() {
-  $$('[data-illo]').forEach((el) => (el.innerHTML = illos[el.dataset.illo!]))
   $$('[data-cube]').forEach((el) => {
     const kind = el.dataset.cube
-    el.innerHTML = radialCube(kind === 'hub' ? { rays: 0, s: 60 } : kind === 'build' ? { rays: 0, s: 70 } : {})
+    el.innerHTML = radialCube(kind === 'hub' ? { rays: 0, s: 60 } : {})
   })
 
   // Hub
@@ -39,21 +39,6 @@ export function renderArt() {
     const [x, y] = hubPoint(i)
     return `<li data-mod="${m[0]}" style="--i:${i};--x:${(50 + x / 8).toFixed(2)}%;--y:${(50 + y / 8).toFixed(2)}%">${m[1]}</li>`
   }).join('')
-
-  // Construímos: uma cena por item (anéis e chips mudam; glow muda no CSS)
-  const chip = (x: number, y: number, t: string) => {
-    const w = t.length * 6.4 + 14
-    return `<g class="chip" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-9" width="${w}" height="18"/><text text-anchor="middle" y="3.5">${t}</text></g>`
-  }
-  const scenes = [
-    [[-120, -95, 'Pix'], [120, -95, 'Dinheiro'], [-120, 95, 'Cartão'], [120, 95, 'Fiado']]
-      .map(([x, y, t]) => `<path class="il-line" d="M0 0L${x} ${y}"/><circle class="il-dot" cx="${x}" cy="${y}" r="2"/>${chip(+x, +y + (+y < 0 ? -16 : 16), t as string)}`)
-      .join('') + '<circle class="orbit" r="70"/>',
-    `<circle class="orbit" r="70"/><circle class="orbit" r="120" stroke-dasharray="2 5"/><path class="il-line" d="M-160 0H160"/>${chip(-150, -20, 'Venda')}${chip(150, -20, 'Recibo')}<circle class="il-glow traveler-3" cx="-150" cy="0" r="3.5"/>`,
-    `<circle class="orbit spin" r="105" stroke-dasharray="3 6"/><circle class="orbit" r="150"/><g class="spin">${cube(105, 6, 12)}</g>${chip(0, -170, 'backup diário')}${chip(0, 170, 'exportar tudo')}`,
-  ]
-  $('.build-svg').innerHTML =
-    '<path class="il-axis" d="M-200 0H200M0 -200V200"/>' + scenes.map((s, i) => `<g class="scene${i ? '' : ' is-on'}">${s}</g>`).join('')
 
   // Processo: barras do equalizador (semente fixa: mesmo desenho sempre)
   const n = innerWidth < 760 ? 24 : 48
@@ -98,7 +83,6 @@ export const blurOut = { opacity: 1, filter: 'blur(0px)', y: 0 }
 /* ---------- Estado dos blocos interativos (sem depender de animação) ---------- */
 type Setter = (i: number) => void
 let setHub: Setter = () => {}
-let setBuild: Setter = () => {}
 let setStep: Setter = () => {}
 /** Item ativo de cada seção vai para o sistema de partículas (anel, ponto do fio, face do cubo). */
 const stepEvent = (key: string, i: number) => document.dispatchEvent(new CustomEvent('particles:step', { detail: { key, i } }))
@@ -173,7 +157,7 @@ export function initInteractive(scrollTo: ScrollTo) {
   })
 
   /* Spotlight dos cards de resultado. */
-  $$('[data-spot]').forEach((el) =>
+  $$('[data-spot], .pcard').forEach((el) =>
     el.addEventListener('pointermove', (e) => {
       const r = el.getBoundingClientRect()
       el.style.setProperty('--mx', `${e.clientX - r.left}px`)
@@ -192,23 +176,6 @@ export function initInteractive(scrollTo: ScrollTo) {
     steps.forEach((s, k) => s.classList.toggle('is-on', k === i))
     gsap.to(track, { yPercent: (-100 / steps.length) * i, duration: 0.9, ease: 'power3.inOut', overwrite: true })
   }
-
-  /* Construímos: item ativo em negrito, cena e glow trocam. */
-  const bItems = $$('.build-item')
-  const scenes = $$('.build-svg .scene')
-  const art = $('.build-art')
-  setBuild = (i) => {
-    stepEvent('build', i)
-    bItems.forEach((el, k) => el.classList.toggle('is-on', k === i))
-    scenes.forEach((el, k) => el.classList.toggle('is-on', k === i))
-    art.dataset.on = String(i)
-  }
-  // Sem pin (mobile / movimento reduzido): o item no meio da tela fica ativo.
-  const io = new IntersectionObserver(
-    (entries) => entries.forEach((e) => e.isIntersecting && !matchMedia(PIN_QUERY).matches && setBuild(+(e.target as HTMLElement).dataset.i!)),
-    { rootMargin: '-45% 0px -45% 0px' },
-  )
-  bItems.forEach((el) => io.observe(el))
 
   return hubSt
 }
@@ -276,7 +243,8 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
       trigger: hubPin,
       pin: true,
       start: () => `top+=${offset()} top`,
-      end: () => `+=${innerHeight * 3.5}`,
+      // Duração pelo conteúdo: ~0.6 viewport por item da mandala.
+      end: () => `+=${innerHeight * 0.6 * HUB_N}`,
       anticipatePin: 1,
       invalidateOnRefresh: true,
       onUpdate: (self) => setHub(Math.min(HUB_N - 1, Math.floor(self.progress * HUB_N))),
@@ -298,7 +266,7 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
       trigger: '.proc-pin',
       pin: true,
       start: 'top top',
-      end: () => `+=${innerHeight * 3}`,
+      end: () => `+=${innerHeight * 0.75 * steps.length}`,
       anticipatePin: 1,
       invalidateOnRefresh: true,
       onUpdate: (self) => {
@@ -313,34 +281,18 @@ export function initSections(hubSt: { st: ScrollTrigger | null }) {
     gsap.from('.proc-floor', { opacity: 0, yPercent: 30, duration: 1.4, ease: 'power3.out', scrollTrigger: { trigger: '.process', start: 'top 70%', once: true } })
   })
 
-  /* Construímos: pin com troca de item. */
-  const bItems = $$('.build-item')
-  gsap.to('.build-svg .spin', { rotation: 360, svgOrigin: '0 0', duration: 14, repeat: -1, ease: 'none' })
-  gsap.to('.traveler-3', { attr: { cx: 150 }, duration: 2.2, repeat: -1, ease: 'power2.inOut', yoyo: true })
-  mm.add(PIN_QUERY, () => {
-    ScrollTrigger.create({
-      trigger: '.build-pin',
-      pin: true,
-      start: 'top top',
-      end: () => `+=${innerHeight * 2.4}`,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => setBuild(Math.min(bItems.length - 1, Math.floor(self.progress * bItems.length))),
-    })
-  })
-  gsap.from('.build-card', { opacity: 0, y: 60, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: '.build-pin', start: 'top 80%', once: true } })
-
   /* CTA: raios abrem com o scroll e o título faz decode ao entrar. */
   gsap.fromTo('.cta-rays', { scale: 0.6, opacity: 0 }, { scale: 1.1, opacity: 1, ease: 'none', scrollTrigger: { trigger: '.cta', start: 'top bottom', end: 'bottom top', scrub: true } })
-  const ctaTitle = $('.cta-scramble')
-  const ctaText = ctaTitle.textContent!.trim()
+  // Título em duas cores: cada parte (.t1 / .t2) faz o próprio decode.
+  const ctaParts = $$('.cta-scramble')
+  const ctaTexts = ctaParts.map((el) => el.textContent!.trim())
   ScrollTrigger.create({
-    trigger: ctaTitle,
+    trigger: '.cta-title',
     start: 'top 80%',
     once: true,
     onEnter: () => {
-      gsap.fromTo(ctaTitle, { opacity: 0 }, { opacity: 1, duration: 0.6 })
-      scramble(ctaTitle, ctaText, 2.2)
+      gsap.fromTo(ctaParts, { opacity: 0 }, { opacity: 1, duration: 0.6 })
+      ctaParts.forEach((el, i) => scramble(el, ctaTexts[i], 2.2))
     },
   })
 

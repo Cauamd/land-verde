@@ -1,0 +1,319 @@
+/*
+ * Polimento (carregado por último): escala mínima de leitura, profundidade dos cards,
+ * processo, rodapé e header. Regras aqui sobrescrevem main.css / demos.css pela ordem.
+ *
+ * Escala mínima: corpo de card 16px (15px no mobile), line-height 1.55, peso 400;
+ * legenda e mono >= 12px; título de card 28–40px. Texto pequeno nunca em --text-dim
+ * (4.1:1, só passa em título >= 24px): estados inativos usam --text-muted (5.0:1 sobre --surface).
+ */
+
+/* ---------- Header: fundo quando o conteúdo passa por baixo ---------- */
+.site-header {
+  transition: background-color 0.4s, backdrop-filter 0.4s;
+}
+.site-header.is-compact {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* ---------- Escala mínima ---------- */
+.tag,
+.num,
+.hub-labels li,
+.frame-label,
+.badge,
+.plan-flag,
+.plan-you,
+.demo-stock .stock-tag,
+.demo-chart .bar span,
+.hv-bars i,
+.hv-stats dt,
+.receipt-foot,
+.calc-label,
+.pre-skip {
+  font-size: 12px;
+}
+.hub-tag,
+.hv-note,
+.hv-to,
+.plans-note,
+.demo-kpis small,
+.foot-label,
+.foot-bottom {
+  font-size: 13px;
+}
+.hero-sub,
+.section-lead,
+.form-lead,
+.results-bar,
+.calc-foot {
+  font-size: 16px;
+  line-height: 1.55;
+}
+.hub-step,
+.hub-visual,
+.field label,
+.form-fine,
+.field-err,
+.form-err {
+  font-size: 15px;
+}
+.hub-step,
+.build-item h3 {
+  color: var(--text-muted);
+}
+.hub-step .num {
+  font-size: 12px;
+}
+
+/* ---------- Cards: profundidade (sem indigo chapado) ---------- */
+.pcard,
+.hub-card,
+.ben {
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--surface) 0%, var(--surface-2) 100%);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 7%, transparent),
+    0 30px 60px -30px color-mix(in srgb, var(--bg) 85%, transparent);
+  transition: border-color 0.4s, transform 0.6s var(--ease-out), box-shadow 0.4s;
+}
+.pcard:hover,
+.hub-card:hover,
+.ben:hover {
+  border-color: var(--hover-border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    0 36px 70px -30px color-mix(in srgb, var(--bg) 90%, transparent);
+}
+.ben:hover {
+  background-color: transparent;
+}
+/* Spotlight que segue o cursor (--mx/--my vêm do TS) */
+.pcard-copy {
+  position: relative;
+}
+.pcard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(280px circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, var(--glow) 70%, transparent), transparent 70%);
+  transition: opacity 0.4s;
+}
+.pcard:hover::before {
+  opacity: 1;
+}
+/* Painel da ilustração mais fundo que o card: o indigo fica só no destaque. */
+.pcard-art {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--navy) 70%, transparent), color-mix(in srgb, var(--bg) 55%, transparent));
+}
+/* Um destaque em indigo cheio por card */
+.pcard-copy .num,
+.hub-tag {
+  justify-self: start;
+  align-self: start;
+  width: fit-content;
+  padding: 3px 8px;
+  background: var(--primary);
+  color: var(--bg);
+}
+.ben-ico {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  stroke: var(--bg);
+}
+.ben:hover .ben-ico {
+  stroke: var(--bg);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--primary) 55%, transparent));
+}
+
+/* Lacuna (problemas) */
+.pcard-copy {
+  padding: clamp(32px, 3vw, 44px);
+}
+.pcard-copy h3 {
+  font-size: clamp(28px, 2.4vw, 40px);
+  line-height: 1.05;
+}
+.pcard-copy p:not(.num) {
+  font-size: 16px;
+  line-height: 1.55;
+  font-weight: 400;
+  max-width: 40ch;
+}
+
+/* Mandala (hub) */
+.hub-card {
+  padding: clamp(32px, 3vw, 44px);
+}
+
+/* Resultados */
+.ben {
+  padding: 32px;
+  min-height: 320px;
+  gap: 40px;
+}
+.ben h3 {
+  font-size: clamp(24px, 1.9vw, 30px);
+  font-weight: 400;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.ben p {
+  font-size: 16px;
+  line-height: 1.55;
+}
+.bens {
+  gap: 16px;
+}
+
+/* Construímos */
+.build-item h3 {
+  font-size: 18px;
+}
+.build-item p {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* Preços (cards e simulador) */
+.plan {
+  padding: clamp(28px, 2.4vw, 36px);
+}
+.plan-features {
+  font-size: 15px;
+  line-height: 1.45;
+  gap: 6px;
+}
+
+/* ---------- Processo ---------- */
+.proc-num {
+  top: 14%;
+  font-size: clamp(120px, 14vw, 230px);
+}
+.proc-steps {
+  top: calc(14% + clamp(120px, 14vw, 230px) + 24px);
+  width: min(560px, 86vw);
+}
+.pstep {
+  gap: 14px;
+}
+.pstep-ico {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pstep h3 {
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 400;
+  line-height: 1.1;
+}
+.pstep p {
+  font-size: 18px;
+  line-height: 1.55;
+  max-width: 40ch;
+}
+.proc-floor {
+  height: 36vh;
+}
+
+/* ---------- Rodapé ---------- */
+.site-footer {
+  padding: 16vh 0 0;
+  overflow: hidden;
+}
+.foot-grid {
+  font-size: 15px;
+  gap: 48px;
+  margin-bottom: 10vh;
+}
+.foot-brand p {
+  font-size: 16px;
+  line-height: 1.55;
+  max-width: 38ch;
+}
+.foot-label {
+  color: var(--text-muted);
+}
+.site-footer ul {
+  gap: 10px;
+}
+.site-footer nav a,
+.site-footer .foot-social a {
+  font-size: 15px;
+}
+.foot-bottom {
+  color: var(--text-2);
+  padding-bottom: 32px;
+}
+.foot-word {
+  display: block;
+  margin: 6vh 0 0;
+  font-size: min(36vw, 46vh);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  text-align: center;
+  color: var(--border);
+  opacity: 0.5;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ---------- CTA final ---------- */
+.cta {
+  gap: 4vh;
+  padding: calc(var(--header-h) + 24px) var(--container-x) 10vh;
+  align-content: center;
+}
+.cta-title {
+  font-size: clamp(40px, 4.6vw, 76px);
+  max-width: 14ch;
+}
+.cta .lead-form {
+  margin-top: 1vh;
+}
+
+@media (max-width: 760px) {
+  .pcard-copy p:not(.num),
+  .ben p,
+  .build-item p,
+  .foot-brand p {
+    font-size: 15px;
+  }
+  .pcard-copy,
+  .hub-card,
+  .ben {
+    padding: 24px;
+  }
+  .pstep p {
+    font-size: 16px;
+  }
+  .foot-grid {
+    gap: 32px;
+  }
+}
+
+/* Rótulos de formulário e demos: mínimo 15px */
+.demo-form label,
+.label,
+.field label {
+  font-size: 15px;
+}

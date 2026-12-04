@@ -129,6 +129,7 @@ ${css.join('\n')}
   --hover-border: color-mix(in srgb, var(--primary) 50%, transparent);
   --glass: color-mix(in srgb, var(--surface) 72%, transparent);
   --glass-border: var(--border);
+  --link-hover: var(--cta); /* hover/foco de links de texto (coral); botões preenchidos usam --cta-hover */
   --focus: var(--primary);
   --focus-glow: color-mix(in srgb, var(--primary) 28%, transparent);
   --shadow: color-mix(in srgb, var(--bg) 55%, transparent);
@@ -161,6 +162,9 @@ const pairs = [
   ['--text-muted / --bg', R['text-muted'], R.bg, 4.5],
   ['--on-cta / --cta', R['on-cta'], R.cta, 4.5],
   ['--on-cta / --cta-hover', R['on-cta'], R['cta-hover'], 4.5],
+  ['--link-hover / --bg', R.cta, R.bg, 4.5],
+  ['--link-hover / --navy', R.cta, R.navy, 4.5],
+  ['--link-hover / --surface (cards)', R.cta, R.surface, 3],
   ['--primary / --bg (elemento)', R.primary, R.bg, 3],
   ['--accent-text / --bg', R['accent-text'], R.bg, 4.5],
   ['--accent-text / --surface', R['accent-text'], R.surface, 4.5],

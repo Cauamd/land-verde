@@ -5,6 +5,8 @@ import './theme/tokens.css'
 import './styles/main.css'
 import './styles/demos.css'
 import './styles/select.css'
+import './styles/polish.css'
+import './styles/sections.css'
 
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -13,7 +15,9 @@ import Lenis from 'lenis'
 import { initMenu, initCursor, initRollLinks } from './modules/chrome'
 import { renderArt, initInteractive, initSections, splitWords, blurIn, blurOut } from './modules/sections'
 import { initDemo } from './modules/demo'
-import { initPricing, initCalculator, initLeadForm } from './modules/demos'
+import { initModules, initCalculator, initLeadForm, setLeadCelebration } from './modules/demos'
+import { copy, fill } from './content/copy'
+import { initWordmark } from './modules/wordmark'
 import { initSelects } from './modules/select'
 import type { Particles } from './modules/particles'
 
@@ -27,8 +31,8 @@ renderArt()
 initRollLinks(motionOk)
 
 /* ---------- Demos já existentes (lógica original) ---------- */
-initDemo(motionOk)
-initPricing(motionOk)
+initDemo()
+initModules()
 initCalculator()
 initLeadForm()
 // Depois dos demos: o select de produto já tem as opções.
@@ -53,12 +57,13 @@ function scrollTo(target: HTMLElement | number) {
 // Âncoras: rolagem suave + foco no destino (teclado e leitor de tela).
 document.addEventListener('click', (e) => {
   const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
-  if (!link) return
+  if (!link || link.getAttribute('aria-disabled') === 'true') return
   const id = link.getAttribute('href')!.slice(1)
   const target = id ? document.getElementById(id) : null
   if (!target) return
   e.preventDefault()
-  scrollTo(target)
+  // Formulário: rola até o bloco inteiro (título do CTA visível).
+  scrollTo(target.closest<HTMLElement>('.cta') ?? target)
   history.replaceState(null, '', `#${id}`)
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   target.focus({ preventScroll: true })
@@ -72,7 +77,9 @@ const header = document.querySelector<HTMLElement>('.site-header')!
 ScrollTrigger.create({
   trigger: '.hero',
   start: 'bottom 70%',
-  onToggle: (self) => header.classList.toggle('is-compact', self.isActive || self.progress > 0),
+  // onUpdate (não onToggle): um salto direto para além do end (reload no fim da página) não dispara toggle.
+  onUpdate: (self) => header.classList.toggle('is-compact', self.progress > 0),
+  onRefresh: (self) => header.classList.toggle('is-compact', self.progress > 0),
   end: 'max',
 })
 
@@ -102,9 +109,10 @@ if (!motionOk) {
   let cube: Particles | null = null
   initCursor()
   initSections(hubSt)
+  const wordmark = initWordmark()
 
-  // Scroll no hero: o texto se afasta (as partículas leem o scroll sozinhas).
-  gsap.fromTo('.hero-copy, .hero-contact', { y: 0, opacity: 1 }, { y: -80, opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.hero', start: '30% top', end: 'bottom top', scrub: true } })
+  // Scroll no hero: textos esmaecem com blur enquanto o wordmark converge (as partículas leem o scroll sozinhas).
+  gsap.fromTo('.hero-copy, .hero-contact', { y: 0, opacity: 1, filter: 'blur(0px)' }, { y: -60, opacity: 0, filter: 'blur(12px)', ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.hero', start: 'top top', end: '55% top', scrub: true } })
 
   // Headline troca de frase sozinha (blur/fade palavra por palavra).
   const phrases = [...document.querySelectorAll<HTMLElement>('.hero-phrase')]
@@ -130,19 +138,20 @@ if (!motionOk) {
     const v = Math.round(p * 100)
     count.textContent = String(v).padStart(3, '0')
     const stepV = Math.floor(v / 25) * 25
-    if (stepV !== lastStep) live.textContent = `Carregando ${(lastStep = stepV)}%`
+    if (stepV !== lastStep) live.textContent = fill(copy.preloader.live, { n: (lastStep = stepV) })
   }
   skipBtn.addEventListener('click', () => {
     skipped = true
     cube?.skip()
   })
   gsap.set('.site-header', { opacity: 0 })
-  gsap.set('.hero-copy [data-hero-in], .hero-contact', { opacity: 0, y: 20 })
+  gsap.set('.hero [data-hero-in]', { opacity: 0, y: 20 })
   gsap.set(phraseWords[0], blurIn)
 
   // Espera fontes e o cubo (assets críticos); depois a convergência dita o contador.
   Promise.all([cubeReady, document.fonts?.ready]).then(async ([c]) => {
     cube = c
+    if (c) setLeadCelebration((result, onDrawn) => c.celebrate(result, onDrawn))
     const duration = skipped ? 0.35 : seen ? 1 : 3.2
     if (c) await c.intro(duration, setCount)
     else {
@@ -158,11 +167,13 @@ if (!motionOk) {
         lenis?.start()
       }, 0.1)
       .to('.site-header', { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.2)
-      .to('[data-hero-in], .hero-contact', { opacity: 1, y: 0, duration: 1, stagger: 0.1, ease: 'power3.out' }, 0.3)
-      .to(phraseWords[0], { ...blurOut, duration: 1.1, stagger: 0.05, ease: 'power3.out' }, 0.4)
+      // Letras gigantes sobem da máscara; os mini-textos entram depois.
+      .add(() => wordmark?.enter(), 0.15)
+      .to(phraseWords[0], { ...blurOut, duration: 1.1, stagger: 0.05, ease: 'power3.out' }, 0.75)
+      .to('.hero [data-hero-in]', { opacity: 1, y: 0, duration: 0.9, stagger: 0.1, ease: 'power3.out' }, 0.95)
       .set('.preloader', { display: 'none' })
       .add(() => {
-        if (phrases.length > 1) setInterval(() => !document.hidden && nextPhrase(), 4800)
+        if (phrases.length > 1) setInterval(() => !document.hidden && nextPhrase(), 5000)
       })
   })
 }
