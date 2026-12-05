@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { site } from './site.config'
 import { contact, EXTERNAL, mailLink, waLink } from './src/content/contact'
 import { fill, gated, shown, type Gated } from './src/content/copy'
@@ -192,7 +192,10 @@ const renderers: Record<string, (arg: string) => string> = {
       )
       .join(''),
   moduleChips: () =>
-    visibleMods.map((m) => `<label class="chip"><input type="checkbox" name="modules" value="${esc(m.name)}" data-mod="${m.id}" /><span>${esc(m.name)}</span></label>`).join(''),
+    visibleMods.map((m) => `<label class="chip"><input type="checkbox" name="modules" value="${m.id}" data-mod="${m.id}" /><span>${esc(m.name)}</span></label>`).join(''),
+  /** Seções da página /privacidade; {email} vira o link de contact.email. */
+  privacySections: () =>
+    c.privacy.sections.map((s) => `<h2>${esc(s.h)}</h2><p>${esc(s.p).replace('{email}', contactLink('mail', 'text-link'))}</p>`).join('\n'),
   processNums: () => c.process.steps.map((_, i) => `<span>${pad(i)}</span>`).join(''),
   processSteps: () =>
     c.process.steps
@@ -259,6 +262,44 @@ function injectSiteConfig(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [injectSiteConfig()],
-})
+/**
+ * Só no `npm run dev`: serve POST /api/lead com o mesmo handler da Vercel Function (api/lead.ts),
+ * com as envs do .env/.env.local (sem prefixo VITE_, nunca vão para o navegador).
+ * Sem KV_REST_API_URL, o lead fica na memória do processo.
+ */
+function devApi(mode: string): Plugin {
+  return {
+    name: 'dev-api-lead',
+    apply: 'serve',
+    configureServer(server) {
+      const env = loadEnv(mode, process.cwd(), '')
+      for (const [k, v] of Object.entries(env)) if (!k.startsWith('VITE_') && process.env[k] === undefined) process.env[k] = v
+      server.middlewares.use('/api/lead', async (req, res) => {
+        try {
+          const { handlerFromEnv } = await server.ssrLoadModule('/api/_lib/handler.ts')
+          const handle = handlerFromEnv(process.env)
+          const chunks: Buffer[] = []
+          for await (const ch of req) chunks.push(ch as Buffer)
+          const headers = new Headers()
+          for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
+          if (!headers.has('x-forwarded-for')) headers.set('x-forwarded-for', req.socket.remoteAddress ?? '127.0.0.1')
+          const r: Response = await handle(
+            new Request(`http://${req.headers.host}/api/lead`, { method: req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined }),
+          )
+          res.writeHead(r.status, Object.fromEntries(r.headers))
+          res.end(await r.text())
+        } catch (e) {
+          server.config.logger.error(String(e))
+          res.writeHead(500).end()
+        }
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [injectSiteConfig(), devApi(mode)],
+  build: {
+    rollupOptions: { input: { main: 'index.html', privacidade: 'privacidade/index.html' } },
+  },
+}))

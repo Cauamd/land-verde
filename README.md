@@ -13,7 +13,9 @@ npm run preview  # serve o build
 |---|---|
 | Nome, logo (SVG) e domínio (`url`, vazio até existir: sem canonical/og:url) | `site.config.ts` |
 | Contatos reais (WhatsApp, e-mail, Instagram), `waLink(texto)` e atributos de link externo. Rótulos, aria-labels e mensagens do WhatsApp em `copy.contact` | `src/content/contact.ts` |
-| Envio do formulário: sem backend ainda (TODO no arquivo). Fallback: ao enviar, abre o wa.me com nome, tipo e módulos | `src/lib/submitLead.ts` |
+| Envio do formulário: `fetch` JSON para `POST /api/lead` (ver "Leads do formulário" abaixo) | `src/lib/submitLead.ts`, `src/modules/demos.ts` |
+| Endpoint de leads (Vercel Function): validação, anti-spam, backup no Redis, e-mail pelo Resend | `api/lead.ts`, `api/_lib/` |
+| Página de privacidade (`/privacidade`; textos em `copy.privacy`) | `privacidade/index.html`, `src/styles/privacy.css` |
 | **Todos os textos** (PT-BR, copy oficial), dados de exemplo da demo e rótulos das ilustrações. Títulos em duas cores: antes de `\|` em `--text`, depois em `--text-2` ~55%. Itens com `confirmed: false` (os [CONFIRMAR]) **não são renderizados**: troque para `true` para publicar; `fallback` é usado enquanto isso (ex.: "Falar no WhatsApp" no lugar de "Testar grátis") | `src/content/copy.ts` |
 | Cores (só tema escuro): fonte única `src/theme/palette.json` (pixels reais de `paleta-roxo.jpeg`). `npm run tokens` gera `src/theme/tokens.css` e confere contraste; `npm run check:colors` falha com qualquer cor fora da paleta (os dois rodam no `npm run build`) | `src/theme/`, `scripts/build-tokens.mjs`, `scripts/check-colors.mjs` |
 | Estrutura das seções | `index.html` (`{{chave}}` e `<!--render:nome-->` vêm do config, ver `vite.config.ts`) |
@@ -54,3 +56,66 @@ Stack: Vite + TypeScript, GSAP + ScrollTrigger, Lenis, Three.js (canvas fixo atr
 | `--text-2` 55% / `--bg` (título >= 24px) | 4.1:1 |
 
 Destaque escasso em `--cta` (Coral da paleta): botão primário, número-chave, barra de hoje, ponto luminoso e pulso das partículas. `--primary` (Lavanda Decorativa): estado ativo/selecionado, foco, thumb de slider, check do dropdown, anéis. Brilhos das partículas em `--text`. Texto em cor de acento usa `--accent-text`.
+
+## Leads do formulário ("Quero testar grátis")
+
+Fluxo: o formulário envia JSON para `POST /api/lead` (Vercel Function em `api/lead.ts`, lógica em `api/_lib/`). O servidor valida (zod), salva o lead no Upstash Redis e manda um e-mail para a Evo pelo Resend. O destino é `contact.email` de `src/content/contact.ts`, o mesmo e-mail exibido no site.
+
+- **Resposta**: `200 { ok: true }` se o e-mail saiu **ou** o lead foi salvo; `502` só se os dois falharem (o site mostra o link do WhatsApp). `400` traz erros por campo (`fields`), mostrados inline.
+- **Anti-spam**: honeypot `hp` (preenchido = 200 falso, nada salvo); time-trap (menos de 3 s entre montar e enviar = 400 `too_fast`); 5 envios por IP a cada 10 min (429; Redis, ou memória se ele cair); CORS só para `site.url`, URLs da Vercel do deploy e `ALLOWED_ORIGINS`; corpo até 10 KB; Turnstile opcional.
+- **Dedupe**: mesmo WhatsApp em menos de 10 min atualiza o registro e não manda outro e-mail.
+- **E-mail**: 1 retry após 300 ms (com `Idempotency-Key`, sem e-mail duplicado). Se falhar, o lead fica com `email_status: 'falhou'` e entra no set `leads:email_pending` para reenvio.
+- **Logs** (Vercel > Logs): JSON com `evt` (`lead_ok`, `lead_email_failed`, `lead_save_failed`, `lead_duplicate`, `lead_honeypot`...). Sem chaves e sem IP puro.
+
+### Variáveis de ambiente (só no servidor; modelo em `.env.example`)
+
+| Variável | Obrigatória | O quê |
+|---|---|---|
+| `RESEND_API_KEY` | sim | Chave da API do Resend |
+| `NOTIFY_EMAIL_FROM` | sim | Remetente. Teste: `Evo Leads <onboarding@resend.dev>`. Com domínio verificado: `Evo Leads <leads@seudominio.com.br>` |
+| `NOTIFY_EMAIL_TO` | não | Destino. Vazio = `contact.email` |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | sim | Upstash Redis (criadas pela integração; também aceita `UPSTASH_REDIS_REST_URL`/`_TOKEN`) |
+| `LEAD_IP_SALT` | sim | Sal do hash do IP (`openssl rand -hex 32`) |
+| `ALLOWED_ORIGINS` | não | Origens extras do CORS, separadas por vírgula (ex.: domínio próprio antes de trocar `site.url`) |
+| `TURNSTILE_SECRET` + `VITE_TURNSTILE_SITE_KEY` | não | Cloudflare Turnstile. Defina os dois juntos; só a site key (pública) vai para o navegador |
+
+Nunca use prefixo `VITE_` em segredo: tudo com `VITE_` entra no bundle. `npm run build` roda `scripts/check-secrets.mjs`, que falha se o código do navegador ou o `dist/` citar uma env do servidor, a API do Resend ou algo com cara de chave.
+
+### Configurar o Resend
+
+1. Crie a conta em resend.com **com o e-mail da empresa** (`evo.com.br@gmail.com`). No plano grátis, o remetente de teste `onboarding@resend.dev` só entrega para o e-mail dono da conta.
+2. API Keys > Create API Key, permissão "Sending access". Copie a chave (começa com `re_`) para `RESEND_API_KEY`.
+3. Depois, com domínio próprio: Domains > Add Domain, crie os registros DNS (SPF/DKIM) que o Resend mostrar, espere ficar "Verified" e troque `NOTIFY_EMAIL_FROM` para `Evo Leads <leads@seudominio.com.br>`.
+
+### Banco (Upstash Redis)
+
+Vercel > projeto > Storage (Marketplace) > Upstash for Redis > Create e conecte ao projeto: as envs `KV_REST_API_*` entram sozinhas. Leads ficam em `lead:{id}` (JSON: id, created_at, name, whatsapp_e164, business_type, modules, message, consent_at, ip_hash, user_agent, status `novo`/`contatado`, source `site`, email_status); a lista ordenada em `leads`. Consulta no Data Browser do Upstash (ex.: `ZREVRANGE leads 0 20`, depois `GET lead:{id}`). Para marcar como contatado, edite o campo `status`. Sem o Redis, em produção o lead não fica salvo (só o e-mail sai).
+
+### Deploy das envs
+
+```bash
+npm i -g vercel
+vercel link
+vercel env add RESEND_API_KEY production      # repita para cada variável (e para preview, se quiser testar lá)
+vercel env pull .env.local                    # traz as envs para o dev local (.env* está no .gitignore)
+vercel --prod                                 # ou push no main; envs novas só valem no próximo deploy
+```
+
+Ou pelo painel: Project > Settings > Environment Variables, e Redeploy.
+
+### Rodar e testar
+
+```bash
+npm run dev        # /api/lead funciona no dev (plugin em vite.config.ts) com as envs de .env.local; sem Redis, lead em memória
+npm test           # vitest: validação, e-mail, anti-spam, dedupe, 200/400/429/502 (tests/)
+npm run test:e2e   # Playwright: preenche o formulário de verdade (e2e/); 1ª vez: npx playwright install chromium
+```
+
+Teste manual com curl (o `startedAt` precisa ser 3 s antes do `sentAt`):
+
+```bash
+curl -i https://evo-sistemas.vercel.app/api/lead -H 'content-type: application/json' \
+  -d '{"name":"Teste","whatsapp":"(14) 99112-1573","businessType":"Outro","modules":["clientes"],"message":"","consent":true,"hp":"","startedAt":0,"sentAt":5000}'
+```
+
+Variações: `"hp":"x"` (200 sem e-mail), `"consent":false` (400), 6 envios seguidos (429).

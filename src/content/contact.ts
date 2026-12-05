@@ -2,7 +2,7 @@
  * Contatos reais da Evo. Único lugar com número, e-mail e Instagram: o site inteiro importa daqui
  * (vite.config.ts no build, src/modules/* no navegador). Textos e mensagens ficam em copy.ts (copy.contact).
  */
-import { copy } from './copy'
+import { copy } from './copy.js' // .js: este arquivo também roda na Vercel Function (ESM do Node)
 
 export const contact = {
   whatsapp: {

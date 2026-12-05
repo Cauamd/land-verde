@@ -10,3 +10,12 @@ desktop.ini
 
 # Cópia antiga do projeto (não faz parte do site)
 /land-verde/
+
+# Segredos (só .env.example vai para o repositório)
+.env
+.env.*
+!.env.example
+
+# Testes
+test-results/
+playwright-report/

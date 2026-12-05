@@ -362,7 +362,19 @@ export const copy = {
       name: 'Digite seu nome.',
       phone: 'Digite um WhatsApp com DDD, como (11) 91234-5678.',
       type: 'Escolha o tipo do seu negócio.',
+      nameLong: 'Use até 80 caracteres no nome.',
+      noLinks: 'Escreva sem links nem código HTML.',
+      modules: 'Escolha módulos da lista.',
+      message: 'A mensagem pode ter até 500 caracteres.',
+      consent: 'Marque a caixa para a Evo poder te chamar no WhatsApp.',
+      tooFast: 'Envio rápido demais. Espere um instante e tente de novo.',
+      rateLimited: 'Muitos envios seguidos. Espere alguns minutos ou fale pelo WhatsApp.',
     },
+    /** Consentimento (LGPD), com link para /privacidade. */
+    consent: 'Concordo em ser contatado pela Evo pelo WhatsApp.',
+    privacy: 'Política de Privacidade',
+    /** Campo anti-spam invisível (aria-hidden; só robôs preenchem). */
+    honeypot: 'Não preencha este campo',
     loading: 'Enviando...',
     success: 'Pronto! A Evo vai te chamar no WhatsApp.',
     successSub: 'Nossa conversa começa no número que você informou.',
@@ -379,7 +391,7 @@ export const copy = {
     contactTitle: 'Contato',
     copyright: '© {ano} Evo. Todos os direitos reservados.',
     legal: [
-      { label: 'Política de Privacidade', href: '#' },
+      { label: 'Política de Privacidade', href: '/privacidade' },
       { label: 'Termos de Uso', href: '#' },
     ],
     wordmark: 'EVO',
@@ -397,9 +409,32 @@ export const copy = {
     waDefault: 'Olá! Quero conhecer o Evo.',
     /** Link "Ou fale com a gente agora" no sucesso do formulário. */
     waAfterLead: 'Olá! Acabei de deixar meu contato no site da Evo.',
-    /** Fallback do formulário sem backend (src/lib/submitLead.ts). */
-    waLead: 'Olá! Quero conhecer o Evo. Meu nome é {nome}. Meu negócio é: {tipo}.',
-    waLeadModules: ' Tenho interesse nos módulos: {modulos}.',
+  },
+
+  /* Página /privacidade (privacidade/index.html). {email} vira o link de contact.email. */
+  privacy: {
+    metaTitle: 'Política de Privacidade | Evo',
+    title: 'Política de Privacidade',
+    updated: 'Atualizada em dezembro de 2026.',
+    sections: [
+      {
+        h: 'Quais dados coletamos',
+        p: 'Quando você envia o formulário "Quero testar grátis": nome, WhatsApp, tipo de negócio, módulos de interesse e a mensagem, se escrever uma. Junto, guardamos a data do envio, o navegador usado e um código gerado a partir do seu IP (o IP em si não é guardado), só para barrar spam.',
+      },
+      {
+        h: 'Para que usamos',
+        p: 'Só para a Evo te chamar no WhatsApp e conversar sobre o Evo. Não vendemos nem repassamos seus dados. A base legal é o seu consentimento (LGPD, art. 7º, I), dado ao marcar a caixa do formulário.',
+      },
+      {
+        h: 'Onde ficam',
+        p: 'Os dados chegam por e-mail para a equipe da Evo (envio pelo Resend) e ficam guardados num banco de dados (Upstash), com o site hospedado na Vercel. Ficam lá pelo tempo do contato ou até você pedir a exclusão.',
+      },
+      {
+        h: 'Seus direitos e exclusão',
+        p: 'Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail {email}. Informe o WhatsApp que usou no formulário. Respondemos em até 15 dias.',
+      },
+    ],
+    back: 'Voltar ao site',
   },
 
   /* 16. Microcopy global */

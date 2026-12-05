@@ -1,0 +1,49 @@
+/* Página /privacidade: texto corrido, mesmas cores e fonte do site. */
+.legal-page {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  line-height: 1.6;
+}
+.legal {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 20px 80px;
+}
+.legal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.legal h1 {
+  margin: 40px 0 4px;
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 500;
+  line-height: 1.15;
+}
+.legal h2 {
+  margin: 32px 0 8px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.legal p {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+}
+.legal-updated {
+  font-size: 14px;
+}
+.text-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-link:hover,
+.text-link:focus-visible {
+  color: var(--link-hover);
+}

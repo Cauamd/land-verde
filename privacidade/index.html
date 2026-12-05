@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0c1e" />
+    <title>{{copy.privacy.metaTitle}}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/privacy.ts"></script>
+  </head>
+  <body class="legal-page">
+    <main class="legal">
+      <a href="/" class="legal-brand" aria-label="{{copy.header.logoAria}}">{{logo}} <span>{{name}}</span></a>
+      <h1>{{copy.privacy.title}}</h1>
+      <p class="legal-updated">{{copy.privacy.updated}}</p>
+      <!--render:privacySections-->
+      <p><a href="/" class="text-link">{{copy.privacy.back}}</a></p>
+    </main>
+  </body>
+</html>

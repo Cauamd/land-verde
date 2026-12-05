@@ -7,3 +7,9 @@
 *.jpeg
 .claude
 .vscode
+/tests
+/e2e
+/test-results
+/playwright-report
+.env
+.env.*

@@ -4,7 +4,7 @@
  * index.html usar {{copy.caminho}}). No index.html, {{chave}} vira texto e <!--render:nome-->
  * vira um bloco gerado em vite.config.ts.
  */
-import { copy } from './src/content/copy'
+import { copy } from './src/content/copy.js' // .js: também importado pela Vercel Function (ESM do Node)
 
 export const site = {
   name: 'Evo',

@@ -423,6 +423,35 @@
   background: var(--primary);
   color: var(--bg);
 }
+/* Consentimento (LGPD) e honeypot do formulário final. */
+.consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.consent-row input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.consent-row input[aria-invalid='true'] {
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
+}
+.hp-field {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 .chip input:focus-visible + span {
   outline: 2px solid var(--primary);
   outline-offset: 2px;

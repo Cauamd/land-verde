@@ -1,7 +1,7 @@
 /** Módulos (seletor + proposta no WhatsApp), calculadora de tempo e formulário final. Textos: src/content/copy.ts. */
 import { countUp, format } from './format'
 import { waLink } from '../content/contact'
-import { leadFromForm, openLeadFallback, submitLead } from '../lib/submitLead'
+import { leadFromForm, submitLead, type FieldErrors } from '../lib/submitLead'
 import { copy, fill } from '../content/copy'
 
 /** Tipo de negócio escolhido no formulário (entra na mensagem do WhatsApp, se informado). */
@@ -98,7 +98,11 @@ export function initLeadForm() {
   const name = form.querySelector<HTMLInputElement>('#f-name')!
   const phone = form.querySelector<HTMLInputElement>('#f-phone')!
   const type = form.querySelector<HTMLSelectElement>('#f-type')!
+  const msg = form.querySelector<HTMLTextAreaElement>('#f-msg')!
+  const consent = form.querySelector<HTMLInputElement>('#f-consent')!
   const E = copy.cta.errors
+  /** Time-trap: quando o formulário montou (o servidor recusa envio em menos de 3 s). */
+  const startedAt = Date.now()
   let submitted = false
 
   phone.addEventListener('input', () => {
@@ -109,7 +113,8 @@ export function initLeadForm() {
     phone.value = v
   })
 
-  const rules: [HTMLInputElement | HTMLSelectElement, () => string][] = [
+  type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+  const rules: [Field, () => string][] = [
     [name, () => (name.value.trim().length < 2 ? E.name : '')],
     [
       phone,
@@ -119,9 +124,11 @@ export function initLeadForm() {
       },
     ],
     [type, () => (!type.value ? E.type : '')],
+    [msg, () => (msg.value.length > 500 ? E.message : '')],
+    [consent, () => (!consent.checked ? E.consent : '')],
   ]
 
-  const check = (el: HTMLInputElement | HTMLSelectElement, rule: () => string) => {
+  const check = (el: Field, rule: () => string) => {
     const msg = rule()
     el.setAttribute('aria-invalid', String(!!msg))
     const err = document.getElementById(`${el.id}-err`)!
@@ -141,15 +148,37 @@ export function initLeadForm() {
   }
 
   rules.forEach(([el, rule]) => {
-    el.addEventListener(el instanceof HTMLSelectElement ? 'change' : 'input', () => submitted && check(el, rule))
+    const live = el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && el.type === 'checkbox')
+    el.addEventListener(live ? 'change' : 'input', () => submitted && check(el, rule))
     el.addEventListener('blur', () => submitted && check(el, rule))
   })
 
+  // Cloudflare Turnstile (opcional): só com VITE_TURNSTILE_SITE_KEY (chave pública). O secret fica no servidor.
+  const turnstileKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
   const btn = form.querySelector<HTMLButtonElement>('.submit-btn')!
+  if (turnstileKey) {
+    const box = Object.assign(document.createElement('div'), { className: 'cf-turnstile' })
+    box.dataset.sitekey = turnstileKey
+    box.dataset.language = 'pt-br'
+    btn.before(box)
+    document.head.append(Object.assign(document.createElement('script'), { src: 'https://challenges.cloudflare.com/turnstile/v0/api.js', async: true }))
+  }
+
   const btnText = btn.querySelector<HTMLElement>('.btn-text')!
   const label = btnText.textContent
   const formErr = document.getElementById('form-err')!
   let busy = false
+
+  /** Erro geral. Com `withWa`, "WhatsApp" no texto vira link wa.me (fallback do envio). */
+  const showFormError = (text: string, withWa = true) => {
+    const [before, after] = text.split('WhatsApp')
+    if (!withWa || after === undefined) {
+      formErr.textContent = text
+      return
+    }
+    const a = Object.assign(document.createElement('a'), { href: waLink(), textContent: 'WhatsApp', className: 'text-link', target: '_blank', rel: 'noopener noreferrer' })
+    formErr.replaceChildren(before, a, after)
+  }
 
   const setBusy = (on: boolean) => {
     busy = on
@@ -170,9 +199,25 @@ export function initLeadForm() {
     form.querySelector<HTMLElement>('.form-success')!.focus({ preventScroll: true })
   }
 
+  /** Erros por campo vindos do servidor (mesmos textos de copy.cta.errors). */
+  const FIELD_EL: Record<keyof FieldErrors, Field | null> = { name, whatsapp: phone, businessType: type, message: msg, consent, modules: null }
+  const showFieldErrors = (fields: FieldErrors) => {
+    let first: Field | null = null
+    for (const [k, text] of Object.entries(fields) as [keyof FieldErrors, string][]) {
+      const el = FIELD_EL[k]
+      if (!el) {
+        showFormError(text, false)
+        continue
+      }
+      check(el, () => text)
+      first ??= el
+    }
+    first?.focus()
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
-    if (busy || shown) return // sem envio duplo durante a animação
+    if (busy || shown) return // sem envio duplo durante o envio e a animação
     submitted = true
     formErr.textContent = ''
     const invalid = rules.filter(([el, rule]) => !check(el, rule))
@@ -181,15 +226,19 @@ export function initLeadForm() {
       invalid[0][0].focus()
       return
     }
-    const lead = leadFromForm(form)
-    // Sem backend: abre o WhatsApp com os dados do lead (precisa ser antes de qualquer await). Ver src/lib/submitLead.ts.
-    openLeadFallback(lead)
     setBusy(true)
-    // O envio corre em paralelo à animação; o check das partículas só confirma o sucesso.
-    const result = submitLead(lead).catch(() => false)
-    const ok = celebrate ? await celebrate(result, showSuccess) : await result
+    // A animação começa já; o check das partículas só é desenhado se o servidor responder 200.
+    const sending = submitLead(leadFromForm(form, startedAt))
+    const okP = sending.then((r) => r.ok)
+    const ok = celebrate ? await celebrate(okP, showSuccess) : await okP
+    const result = await sending
     setBusy(false)
-    if (ok) showSuccess()
-    else formErr.textContent = copy.cta.error
+    if (ok) return showSuccess()
+    ;(window as { turnstile?: { reset(): void } }).turnstile?.reset()
+    if (result.ok) return
+    if (result.kind === 'fields') showFieldErrors(result.fields)
+    else if (result.kind === 'too_fast') showFormError(E.tooFast, false)
+    else if (result.kind === 'rate_limited') showFormError(E.rateLimited)
+    else showFormError(copy.cta.error)
   })
 }
