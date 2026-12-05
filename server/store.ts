@@ -1,7 +1,14 @@
 /**
  * Backup dos leads, rate limit e dedupe.
- * Produção: Upstash Redis (Vercel Marketplace; envs KV_REST_API_URL/KV_REST_API_TOKEN ou UPSTASH_REDIS_REST_URL/_TOKEN).
- * Sem credenciais: memória do processo (só serve para desenvolvimento; na Vercel não conta como lead salvo).
+ * Produção (Netlify): Netlify Blobs, store "leads" (sem configuração; BlobsStore abaixo).
+ * Opcional: Upstash Redis, se KV_REST_API_URL/KV_REST_API_TOKEN (ou UPSTASH_REDIS_REST_URL/_TOKEN) estiverem definidas.
+ * Fora da Netlify e sem Redis: memória do processo (só para desenvolvimento).
+ *
+ * Chaves no Netlify Blobs (store "leads"):
+ *   lead/{id}            JSON do LeadRecord
+ *   email_pending/{id}   marcador: o e-mail desse lead falhou (reenviar)
+ *   dedupe/{e164}        { id, until } do último lead desse WhatsApp
+ *   rl/{ipHash}          { n, until } do rate limit
  *
  * Chaves no Redis:
  *   lead:{id}            JSON do LeadRecord
@@ -11,6 +18,7 @@
  *   rl:{ipHash}          contador do rate limit (expira na janela)
  */
 import { Redis } from '@upstash/redis'
+import type { Store as BlobStore } from '@netlify/blobs'
 
 export type LeadRecord = {
   id: string
@@ -108,14 +116,58 @@ export class RedisStore implements Store {
   }
 }
 
+/**
+ * Netlify Blobs (KV da Netlify, consistência forte). Sem incremento atômico: rate limit e dedupe
+ * fazem leitura + escrita, o que basta para barrar spam (5 envios / 10 min).
+ */
+export class BlobsStore implements Store {
+  readonly durable = true
+  constructor(
+    private blobs: BlobStore,
+    private now: () => number = Date.now,
+  ) {}
+
+  async hit(key: string, limit: number, windowS: number) {
+    const k = `rl/${key}`
+    const t = this.now()
+    const h = (await this.blobs.get(k, { type: 'json' })) as { n: number; until: number } | null
+    const next = h && h.until > t ? { n: h.n + 1, until: h.until } : { n: 1, until: t + windowS * 1000 }
+    await this.blobs.setJSON(k, next)
+    return next.n <= limit
+  }
+  async claim(e164: string, id: string, ttlS: number) {
+    const k = `dedupe/${e164}`
+    const t = this.now()
+    const c = (await this.blobs.get(k, { type: 'json' })) as { id: string; until: number } | null
+    if (c && c.until > t) return c.id
+    await this.blobs.setJSON(k, { id, until: t + ttlS * 1000 })
+    return null
+  }
+  async save(rec: LeadRecord) {
+    await this.blobs.setJSON(`lead/${rec.id}`, rec)
+    if (rec.email_status !== 'enviado') await this.blobs.set(`email_pending/${rec.id}`, rec.created_at)
+  }
+  async update(id: string, patch: Partial<LeadRecord>) {
+    const rec = (await this.blobs.get(`lead/${id}`, { type: 'json' })) as LeadRecord | null
+    if (!rec) throw new Error(`lead ${id} não encontrado`)
+    const next = { ...rec, ...patch }
+    await this.blobs.setJSON(`lead/${id}`, next)
+    if (next.email_status === 'enviado') await this.blobs.delete(`email_pending/${id}`)
+    else await this.blobs.set(`email_pending/${id}`, next.created_at)
+  }
+}
+
 type Env = Record<string, string | undefined>
 
-/** Store a partir das envs. null: produção sem banco configurado (o lead não fica salvo; o e-mail ainda sai). */
-export function storeFromEnv(env: Env): Store | null {
+/**
+ * Store a partir das envs: Redis se configurado; senão `platform` (Netlify Blobs na função);
+ * senão memória (dev local).
+ */
+export function storeFromEnv(env: Env, platform?: () => Store): Store {
   const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL
   const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN
   if (url && token) return new RedisStore(new Redis({ url, token, retry: { retries: 1 } }))
-  return env.VERCEL ? null : devMemory
+  return platform ? platform() : devMemory
 }
 
 /** Memória compartilhada entre requisições do mesmo processo (dev local e fallback do rate limit). */

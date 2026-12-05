@@ -1,6 +1,6 @@
 // Trava de segredos: falha (exit 1) se o código do navegador (src/, index.html, privacidade/) ou o bundle (dist/)
 // citar envs do servidor, a API do Resend ou algo com cara de chave. Se as envs estiverem definidas
-// (ex.: no build da Vercel), procura também os próprios valores.
+// (ex.: no build da Netlify), procura também os próprios valores.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 

@@ -4,7 +4,7 @@
  * index.html usar {{copy.caminho}}). No index.html, {{chave}} vira texto e <!--render:nome-->
  * vira um bloco gerado em vite.config.ts.
  */
-import { copy } from './src/content/copy.js' // .js: também importado pela Vercel Function (ESM do Node)
+import { copy } from './src/content/copy.js' // .js: também importado pela função da Netlify (ESM do Node)
 
 export const site = {
   name: 'Evo',
@@ -12,7 +12,7 @@ export const site = {
    * Domínio público do site, sem barra no fim (ex.: 'https://www.seudominio.com.br').
    * TODO: preencher quando o domínio existir. Vazio: sem canonical/og:url e og:image relativo.
    */
-  url: 'https://evo-sistemas.vercel.app',
+  url: 'https://evo-sistemas.netlify.app',
   ogImage: '/og.png',
   year: new Date().getFullYear(),
 

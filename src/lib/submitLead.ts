@@ -1,5 +1,5 @@
 /**
- * Envio do lead do formulário final (#lead-form) para POST /api/lead (api/lead.ts, Vercel Function).
+ * Envio do lead do formulário final (#lead-form) para POST /api/lead (netlify/functions/lead.ts, função da Netlify).
  * O servidor valida de novo, salva o lead e avisa a Evo por e-mail. Sem segredo nenhum aqui:
  * chaves (Resend, Redis, Turnstile secret) só existem nas envs do servidor.
  */

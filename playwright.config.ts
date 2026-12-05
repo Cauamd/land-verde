@@ -7,7 +7,7 @@ export default defineConfig({
   timeout: 60_000,
   use: { baseURL: 'http://localhost:5183' },
   webServer: {
-    command: 'npx vite --port 5183 --strictPort',
+    command: 'npx vite --port 5183 --strictPort --bypass-lock',
     url: 'http://localhost:5183',
     reuseExistingServer: false,
     env: { RESEND_API_KEY: '', KV_REST_API_URL: '', LEAD_IP_SALT: 'e2e' },

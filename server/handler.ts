@@ -1,11 +1,11 @@
 /**
- * POST /api/lead: valida, salva o lead (backup) e avisa o dono por e-mail.
+ * POST /api/lead (netlify/functions/lead.ts): valida, salva o lead (backup) e avisa o dono por e-mail.
  *
  * Ordem: CORS/método -> tamanho -> JSON -> rate limit -> honeypot -> time-trap -> zod -> Turnstile -> dedupe
  *        -> salvar + enviar (em paralelo) -> 200 se o e-mail saiu OU o lead foi salvo; 502 se os dois falharam.
  * Respostas: { ok: true } | { ok: false, error, fields? }. Logs em JSON, sem chaves nem IP puro.
  */
-import { site } from '../../site.config.js'
+import { site } from '../site.config.js'
 import { sendLeadEmail, type EmailEnv, type LeadEmail } from './email.js'
 import { moduleNames, parseLead } from './schema.js'
 import { fallbackMemory, storeFromEnv, type LeadRecord, type Store } from './store.js'
@@ -22,11 +22,11 @@ export type Env = EmailEnv & {
   TURNSTILE_SECRET?: string
   LEAD_IP_SALT?: string
   ALLOWED_ORIGINS?: string
-  VERCEL?: string
-  VERCEL_ENV?: string
-  VERCEL_URL?: string
-  VERCEL_BRANCH_URL?: string
-  VERCEL_PROJECT_PRODUCTION_URL?: string
+  /** Netlify: URL do site, do deploy e contexto ('production', 'deploy-preview', 'branch-deploy', 'dev'). */
+  URL?: string
+  DEPLOY_URL?: string
+  DEPLOY_PRIME_URL?: string
+  CONTEXT?: string
   [k: string]: string | undefined
 }
 
@@ -45,14 +45,14 @@ const defaultLog = (evt: string, data: Record<string, unknown> = {}) => {
   else console.log(line)
 }
 
-/** Origens aceitas: site.url, URLs da Vercel deste deploy, ALLOWED_ORIGINS (vírgula) e localhost fora de produção. */
+/** Origens aceitas: site.url, URLs da Netlify deste deploy, ALLOWED_ORIGINS (vírgula) e localhost fora de produção. */
 export function allowedOrigin(origin: string, env: Env): boolean {
-  const list = [site.url, env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL, ...(env.ALLOWED_ORIGINS ?? '').split(',')]
+  const list = [site.url, env.URL, env.DEPLOY_URL, env.DEPLOY_PRIME_URL, ...(env.ALLOWED_ORIGINS ?? '').split(',')]
     .map((s) => s?.trim().replace(/\/$/, ''))
     .filter(Boolean)
     .map((s) => (s!.startsWith('http') ? s! : `https://${s}`))
   if (list.includes(origin)) return true
-  return env.VERCEL_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+  return env.CONTEXT !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
 }
 
 async function sha256(s: string) {
@@ -60,7 +60,9 @@ async function sha256(s: string) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-const clientIp = (req: Request) => req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
+const clientIp = (req: Request) =>
+  req.headers.get('x-nf-client-connection-ip') ||
+  req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300)
 
 let warnedSalt = false
@@ -75,7 +77,8 @@ export function createHandler(deps: Deps) {
   return async function handle(req: Request): Promise<Response> {
     const origin = req.headers.get('origin')
     const cors: Record<string, string> = { Vary: 'Origin' }
-    if (origin && allowedOrigin(origin, env)) {
+    // Mesma origem (o próprio site em qualquer domínio da Netlify) ou origem da lista.
+    if (origin && (origin === new URL(req.url).origin || allowedOrigin(origin, env))) {
       cors['Access-Control-Allow-Origin'] = origin
       cors['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
       cors['Access-Control-Allow-Headers'] = 'Content-Type'
@@ -208,7 +211,7 @@ async function verifyTurnstile(secret: string, token: string, ip: string, fetchF
   return data.success === true
 }
 
-/** Handler com as dependências reais (envs do processo). */
-export function handlerFromEnv(env: Env = process.env as Env) {
-  return createHandler({ env, store: storeFromEnv(env) })
+/** Handler com as dependências reais. `platform`: store da hospedagem (Netlify Blobs na função). */
+export function handlerFromEnv(env: Env = process.env as Env, platform?: () => Store) {
+  return createHandler({ env, store: storeFromEnv(env, platform) })
 }

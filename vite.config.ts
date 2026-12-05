@@ -263,9 +263,9 @@ function injectSiteConfig(): Plugin {
 }
 
 /**
- * Só no `npm run dev`: serve POST /api/lead com o mesmo handler da Vercel Function (api/lead.ts),
+ * Só no `npm run dev`: serve POST /api/lead com o mesmo handler da função da Netlify (netlify/functions/lead.ts),
  * com as envs do .env/.env.local (sem prefixo VITE_, nunca vão para o navegador).
- * Sem KV_REST_API_URL, o lead fica na memória do processo.
+ * Sem KV_REST_API_URL, o lead fica na memória do processo (o Netlify Blobs só existe na Netlify).
  */
 function devApi(mode: string): Plugin {
   return {
@@ -276,7 +276,7 @@ function devApi(mode: string): Plugin {
       for (const [k, v] of Object.entries(env)) if (!k.startsWith('VITE_') && process.env[k] === undefined) process.env[k] = v
       server.middlewares.use('/api/lead', async (req, res) => {
         try {
-          const { handlerFromEnv } = await server.ssrLoadModule('/api/_lib/handler.ts')
+          const { handlerFromEnv } = await server.ssrLoadModule('/server/handler.ts')
           const handle = handlerFromEnv(process.env)
           const chunks: Buffer[] = []
           for await (const ch of req) chunks.push(ch as Buffer)

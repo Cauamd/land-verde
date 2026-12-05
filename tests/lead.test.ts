@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createHandler, LIMITS, type Deps } from '../api/_lib/handler'
-import { buildLeadEmail, sendLeadEmail, waReplyLink } from '../api/_lib/email'
-import { formatWhatsapp, normalizeWhatsapp, parseLead } from '../api/_lib/schema'
-import { MemoryStore, type Store } from '../api/_lib/store'
+import { createHandler, LIMITS, type Deps } from '../server/handler'
+import { buildLeadEmail, sendLeadEmail, waReplyLink } from '../server/email'
+import { formatWhatsapp, normalizeWhatsapp, parseLead } from '../server/schema'
+import { BlobsStore, MemoryStore, type Store } from '../server/store'
 import { contact } from '../src/content/contact'
 
 const T0 = 1_780_000_000_000
@@ -19,7 +19,7 @@ const valid = () => ({
 })
 
 const post = (body: unknown, headers: Record<string, string> = {}) =>
-  new Request('https://evo-sistemas.vercel.app/api/lead', {
+  new Request('https://evo-sistemas.netlify.app/api/lead', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.7', ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -212,8 +212,8 @@ describe('POST /api/lead', () => {
 
   it('CORS: origem do site aceita, outra recusada', async () => {
     const { handle } = setup()
-    const ok = await handle(post(valid(), { origin: 'https://evo-sistemas.vercel.app' }))
-    expect(ok.headers.get('access-control-allow-origin')).toBe('https://evo-sistemas.vercel.app')
+    const ok = await handle(post(valid(), { origin: 'https://evo-sistemas.netlify.app' }))
+    expect(ok.headers.get('access-control-allow-origin')).toBe('https://evo-sistemas.netlify.app')
     const bad = await handle(post(valid(), { origin: 'https://evil.example' }))
     expect(bad.status).toBe(403)
     expect(bad.headers.get('access-control-allow-origin')).toBeNull()
@@ -233,5 +233,46 @@ describe('POST /api/lead', () => {
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBe('turnstile')
     expect(sendEmail).not.toHaveBeenCalled()
+  })
+})
+
+describe('Netlify', () => {
+  /** Netlify Blobs falso (Map), com a parte da API que o BlobsStore usa. */
+  const fakeBlobs = () => {
+    const m = new Map<string, string>()
+    return {
+      m,
+      get: async (k: string) => (m.has(k) ? JSON.parse(m.get(k)!) : null),
+      setJSON: async (k: string, v: unknown) => void m.set(k, JSON.stringify(v)),
+      set: async (k: string, v: string) => void m.set(k, JSON.stringify(v)),
+      delete: async (k: string) => void m.delete(k),
+    }
+  }
+
+  it('BlobsStore: salva, marca e-mail pendente, rate limit e dedupe', async () => {
+    const b = fakeBlobs()
+    const store = new BlobsStore(b as never, () => T0)
+    const fail = setup({ store, sendEmail: vi.fn(async () => Promise.reject(new Error('resend 500'))) })
+    expect((await fail.handle(post(valid()))).status).toBe(200)
+    const key = [...b.m.keys()].find((k) => k.startsWith('lead/'))!
+    expect(JSON.parse(b.m.get(key)!)).toMatchObject({ whatsapp_e164: '5514991121573', email_status: 'falhou' })
+    expect([...b.m.keys()].some((k) => k.startsWith('email_pending/'))).toBe(true)
+    expect((await fail.handle(post(valid()))).status).toBe(200) // dedupe
+    expect([...b.m.keys()].filter((k) => k.startsWith('lead/'))).toHaveLength(1)
+    const codes = []
+    for (let i = 0; i < 4; i++) codes.push((await fail.handle(post({ ...valid(), whatsapp: `(14) 99112-17${10 + i}` }))).status)
+    expect(codes).toEqual([200, 200, 200, 429])
+  })
+
+  it('CORS: mesma origem é aceita em qualquer domínio', async () => {
+    const { handle } = setup()
+    const req = new Request('https://outro-nome.netlify.app/api/lead', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://outro-nome.netlify.app' },
+      body: JSON.stringify(valid()),
+    })
+    const res = await handle(req)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://outro-nome.netlify.app')
   })
 })

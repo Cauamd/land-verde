@@ -2,10 +2,10 @@
  * Validação do lead no servidor (zod). Listas válidas (tipos de negócio, módulos) e mensagens de erro
  * vêm de src/content/copy.ts: a mesma fonte do formulário.
  *
- * Imports com extensão .js: a Vercel compila cada arquivo para ESM do Node, que exige a extensão.
+ * Imports com extensão .js: o código também roda como ESM do Node (função da Netlify), que exige a extensão.
  */
 import { z } from 'zod'
-import { copy, shown } from '../../src/content/copy.js'
+import { copy, shown } from '../src/content/copy.js'
 
 const E = copy.cta.errors
 

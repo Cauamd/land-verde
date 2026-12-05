@@ -2,7 +2,7 @@
  * E-mail de aviso de lead novo (Resend, API HTTP). Destino: contact.email (src/content/contact.ts),
  * sobrescrito por NOTIFY_EMAIL_TO. Todo dado do usuário passa por esc() no HTML.
  */
-import { contact } from '../../src/content/contact.js'
+import { contact } from '../src/content/contact.js'
 import { formatWhatsapp } from './schema.js'
 
 export type LeadEmail = {

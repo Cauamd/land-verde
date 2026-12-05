@@ -427,7 +427,7 @@ export const copy = {
       },
       {
         h: 'Onde ficam',
-        p: 'Os dados chegam por e-mail para a equipe da Evo (envio pelo Resend) e ficam guardados num banco de dados (Upstash), com o site hospedado na Vercel. Ficam lá pelo tempo do contato ou até você pedir a exclusão.',
+        p: 'Os dados chegam por e-mail para a equipe da Evo (envio pelo Resend) e ficam guardados no armazenamento da Netlify, onde o site é hospedado. Ficam lá pelo tempo do contato ou até você pedir a exclusão.',
       },
       {
         h: 'Seus direitos e exclusão',

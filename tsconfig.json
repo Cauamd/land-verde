@@ -20,7 +20,8 @@
   },
   "include": [
     "src",
-    "api",
+    "server",
+    "netlify",
     "tests",
     "e2e",
     "site.config.ts",

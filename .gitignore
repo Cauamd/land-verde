@@ -1,7 +1,7 @@
-# Dependências e build (a Vercel instala e gera no deploy)
+# Dependências e build (a Netlify instala e gera no deploy)
 node_modules/
 dist/
-.vercel/
+.netlify/
 
 # Local
 .claude/
